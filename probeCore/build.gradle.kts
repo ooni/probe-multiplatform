@@ -53,8 +53,9 @@ kotlin {
         getByName("desktopMain") {
             dependencies {
                 implementation(libs.bundles.core.desktop)
-                implementation(desktopNativeLibrary("oonimkall-desktop"))
-                // `api`: DesktopPassportBridge exposes the uniffi passport types.
+                // `api`: cliApp calls the oonimkall and passport native bindings directly, and
+                // DesktopPassportBridge exposes the uniffi passport types.
+                api(desktopNativeLibrary("oonimkall-desktop"))
                 api(desktopNativeLibrary("passport"))
             }
         }
