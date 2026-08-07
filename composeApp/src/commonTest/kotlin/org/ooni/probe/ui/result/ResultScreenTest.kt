@@ -1,5 +1,7 @@
 package org.ooni.probe.ui.result
 
+import org.ooni.probe.data.models.title
+
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
@@ -11,6 +13,7 @@ import ooniprobe.composeapp.generated.resources.Res
 import ooniprobe.composeapp.generated.resources.Snackbar_ResultsSomeNotUploaded_Text
 import org.jetbrains.compose.resources.getString
 import org.ooni.engine.models.TestType
+import org.ooni.engine.models.labelRes
 import org.ooni.probe.data.models.MeasurementModel
 import org.ooni.probe.data.models.NetTest
 import org.ooni.probe.data.models.ResultItem

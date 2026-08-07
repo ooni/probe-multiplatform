@@ -31,3 +31,4 @@ dependencyResolutionManagement {
 include(":composeApp")
 include(":androidApp")
 include(":desktopApp")
+include(":probeCore")
