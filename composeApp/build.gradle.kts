@@ -172,6 +172,8 @@ kotlin {
             dependencies {
                 implementation(compose.desktop.currentOs)
                 implementation(libs.bundles.desktop)
+                // DesktopNetworkTypeFinder / native bridge loading, shared with :cliApp.
+                implementation(project(":desktopShared"))
 
                 if (dist.bundlesJavaFx) {
                     // The embedded WebView actual needs JavaFX. As JavaFX has

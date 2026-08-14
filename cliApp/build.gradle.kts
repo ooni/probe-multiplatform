@@ -43,10 +43,12 @@ kotlin {
 
 dependencies {
     implementation(project(":probeCore"))
+    // DesktopNetworkTypeFinder (real network type detection instead of an "unknown" stub).
+    implementation(project(":desktopShared"))
     implementation(libs.clikt)
     implementation(libs.kotlinx.coroutines.core)
     implementation(libs.kotlin.datetime)
-    // The Cli*Gateway desktop implementations construct SqlDriver/Database,
+    // The Cli*Gateway desktop implementations (moved from probeCore) construct SqlDriver/Database,
     // DataStore preferences, Json, and okio.FileSystem directly.
     implementation(libs.sqldelight.jvm)
     implementation(libs.androidx.datastore.preferences.core)
