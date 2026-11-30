@@ -71,9 +71,11 @@ class PassportHttpClientTest {
                     proxyResolved = true
                     flowOf(ProxyOption.None)
                 },
-                getProtocolVersion = { "" },
-                getEngineVersion = { "3.17.2" },
-                getEngineName = { "ooniprobe-engine" },
+                buildPassportUserAgent = BuildPassportUserAgent(
+                    getProtocolVersion = { "" },
+                    getEngineVersion = { "3.17.2" },
+                    getEngineName = { "ooniprobe-engine" },
+                )::invoke,
                 backgroundContext = RecordingDispatcher(),
                 isOnline = { false },
             )
@@ -233,13 +235,15 @@ class PassportHttpClientTest {
         passportAuthRegister = bridge,
         passportAuthSubmit = bridge,
         getProxyOption = { flowOf(proxy) },
-        getProtocolVersion = { protocolVersion },
-        getEngineVersion = { engineVersion },
-        getEngineName = { engineName },
+        buildPassportUserAgent = BuildPassportUserAgent(
+            getProtocolVersion = { protocolVersion },
+            getEngineVersion = { engineVersion },
+            getEngineName = { engineName },
+            softwareName = softwareName,
+            platform = platform,
+        )::invoke,
         backgroundContext = backgroundContext,
         isOnline = { isOnline },
-        softwareName = softwareName,
-        platform = platform,
     )
 
     /** Runs blocks inline but still reports every dispatch, so offloading is observable. */
