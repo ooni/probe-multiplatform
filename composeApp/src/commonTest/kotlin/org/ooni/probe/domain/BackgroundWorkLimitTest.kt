@@ -48,6 +48,18 @@ class BackgroundWorkLimitTest {
         }
 
     @Test
+    fun exhaustedInMemoryBeforePersist() =
+        runTest {
+            val limit = limit()
+            val reachedAt = limit.markReachedInMemory()
+            assertNull(stored.value)
+            assertTrue(limit.isExhausted())
+
+            limit.persistReached(reachedAt)
+            assertEquals(now, stored.value)
+        }
+
+    @Test
     fun exhaustedFromStoredValue() =
         runTest {
             stored.value = now - 23.hours.inWholeMilliseconds
