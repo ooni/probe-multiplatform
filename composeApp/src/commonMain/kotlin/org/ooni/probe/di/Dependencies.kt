@@ -20,6 +20,7 @@ import org.ooni.engine.ResolverTypeFinder
 import org.ooni.engine.ResolverTypeMapper
 import org.ooni.engine.SecureStorage
 import org.ooni.engine.TaskEventMapper
+import org.ooni.passport.BuildPassportUserAgent
 import org.ooni.passport.PassportBridge
 import org.ooni.passport.PassportGet
 import org.ooni.passport.PassportHttpClient
@@ -625,6 +626,15 @@ class Dependencies(
         )
     }
 
+    val buildPassportUserAgent by lazy {
+        BuildPassportUserAgent(
+            getProtocolVersion = passportBridge::getProtocolVersion,
+            getEngineVersion = oonimkallBridge::engineVersion,
+            getEngineName = oonimkallBridge::engineName,
+            platform = platformInfo.platform,
+        )
+    }
+
     @get:VisibleForTesting
     val passportHttpClient by lazy {
         PassportHttpClient(
@@ -633,12 +643,9 @@ class Dependencies(
             passportAuthRegister = passportBridge::userAuthRegister,
             passportAuthSubmit = passportBridge::userAuthSubmit,
             getProxyOption = proxyManager::selected,
-            getProtocolVersion = passportBridge::getProtocolVersion,
-            getEngineVersion = oonimkallBridge::engineVersion,
-            getEngineName = oonimkallBridge::engineName,
+            buildPassportUserAgent = buildPassportUserAgent::invoke,
             backgroundContext = backgroundContext,
             isOnline = connectivityMonitor::isOnline,
-            platform = platformInfo.platform,
         )
     }
 

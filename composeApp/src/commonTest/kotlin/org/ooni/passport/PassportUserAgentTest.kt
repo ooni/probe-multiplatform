@@ -51,4 +51,21 @@ class PassportUserAgentTest {
             "ooni-passport,${SharedBuildConfig.PASSPORT_VERSION}"
         assertEquals(expected, userAgent)
     }
+
+    @Test
+    fun buildPassportUserAgentClassInvoke() {
+        val buildUserAgent = BuildPassportUserAgent(
+            getProtocolVersion = { "1.2.3" },
+            getEngineVersion = { "3.18.0" },
+            getEngineName = { "ooniprobe-engine" },
+            softwareName = "ooniprobe",
+            platform = Platform.Android,
+        )
+        val expected = "ooniprobe,${SharedBuildConfig.VERSION_NAME},android," +
+            "ooniprobe-engine,3.18.0," +
+            "ooniprobe-engine_3.18.0," +
+            "ooni-passport,${SharedBuildConfig.PASSPORT_VERSION}," +
+            "protocol-version,1.2.3"
+        assertEquals(expected, buildUserAgent())
+    }
 }

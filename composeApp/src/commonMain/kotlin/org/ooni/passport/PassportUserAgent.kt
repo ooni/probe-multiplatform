@@ -1,8 +1,28 @@
 package org.ooni.passport
 
 import org.ooni.probe.SharedBuildConfig
+import org.ooni.probe.config.OrganizationConfig
 import org.ooni.probe.shared.DesktopOS
 import org.ooni.probe.shared.Platform
+
+class BuildPassportUserAgent(
+    private val getProtocolVersion: () -> String = { "" },
+    private val getEngineVersion: () -> String,
+    private val getEngineName: () -> String,
+    private val softwareName: String = OrganizationConfig.baseSoftwareName,
+    private val platform: Platform = Platform.Android,
+) {
+    operator fun invoke(): String {
+        val protocolVersion = getProtocolVersion().takeIf { it.isNotEmpty() }
+        return buildUserAgent(
+            softwareName = softwareName,
+            engineName = getEngineName(),
+            platform = platform,
+            engineVersion = getEngineVersion(),
+            protocolVersion = protocolVersion,
+        )
+    }
+}
 
 /**
  * Constructs the User-Agent header value sent with Passport HTTP requests, e.g.:
