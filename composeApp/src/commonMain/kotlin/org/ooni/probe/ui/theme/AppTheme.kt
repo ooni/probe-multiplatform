@@ -6,6 +6,7 @@ import com.materialkolor.PaletteStyle
 import com.materialkolor.material3.DynamicMaterialExpressiveTheme
 import com.materialkolor.material3.rememberDynamicMaterialThemeState
 import io.github.kdroidfilter.platformtools.darkmodedetector.isSystemInDarkMode
+import org.ooni.probe.ui.onPrimaryColor
 import org.ooni.probe.ui.primaryColor
 import org.ooni.probe.ui.shared.LightStatusBars
 import org.ooni.probe.ui.tertiaryColor
@@ -23,6 +24,14 @@ fun AppTheme(
         seedColor = primaryColor,
         isDark = darkTheme,
         style = PaletteStyle.Cmf(tertiarySeedColor = tertiaryColor),
+        modifyColorScheme = { scheme ->
+            scheme.copy(
+                primary = if (darkTheme) scheme.primary else primaryColor,
+                onPrimary = if (darkTheme) scheme.onPrimary else onPrimaryColor,
+                primaryContainer = if (darkTheme) scheme.primaryContainer else primaryColor,
+                onPrimaryContainer = if (darkTheme) scheme.onPrimaryContainer else onPrimaryColor,
+            )
+        },
     )
 
     CompositionLocalProvider(
