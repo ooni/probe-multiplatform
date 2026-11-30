@@ -93,6 +93,34 @@ OONI_HOME=$(mktemp -d) "$BIN" onboard --yes
 
 Tests never touch the real `~/.ooniprobe`; they inject a temporary `OONI_HOME` and temp paths.
 
+### Benchmark
+
+`scripts/benchmark.py` measures CPU, memory and disk usage per command for the JVM and native
+builds (wall/user/sys time, peak RSS, disk bytes read/written, `OONI_HOME` growth, files left in
+`$TMPDIR`). Measurements use `--no-collector --no-creds`, so nothing is uploaded.
+
+```bash
+./gradlew :cliApp:installDist :cliApp:nativeCompile
+python3 cliApp/scripts/benchmark.py                      # both builds, all scenarios
+python3 cliApp/scripts/benchmark.py --offline --runs 10  # skip network scenarios
+python3 cliApp/scripts/benchmark.py --build native --urls 5 --json bench.json
+```
+
+Columns (medians over the runs; `home+` and `tmp+` show the max). Run with `--legend` to print this
+explainer, `--no-legend` to omit it after the table:
+
+| Column | Meaning |
+|---|---|
+| `wall s` | Elapsed time from start to exit; network scenarios vary with latency. |
+| `user` / `sys` | CPU seconds in the process's own code / in the kernel on its behalf, across all threads. |
+| `cpu%` | `(user + sys) / wall`: 100% = one core busy; above 100% = parallel threads (JVM JIT/GC); low = waiting on network or disk. |
+| `rss MB` | Peak physical memory: JVM heap, JIT code, native libraries and the Go engine. |
+| `read MB` | Bytes read from disk; page-cache hits don't count, so warm runs show ~0. |
+| `write MB` | Bytes written to disk: database, measurements, caches, extracted libraries. |
+| `home+KB` | Growth of `OONI_HOME` (database + stored measurements). |
+| `tmp+ n/KB` | `ooni*` entries left in `$TMPDIR`; anything other than `0/0` is a leak. |
+| `FAIL xN` | N runs exited non-zero; the last stderr line is printed below the row. |
+
 ## Native image (GraalVM)
 
 `:cliApp` also builds as a single native executable via the
