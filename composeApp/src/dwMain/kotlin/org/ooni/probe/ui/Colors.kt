@@ -3,6 +3,7 @@ package org.ooni.probe.ui
 import androidx.compose.ui.graphics.Color
 
 val primaryColor = Color(0xFFD32625)
+val onPrimaryColor = Color.White
 val tertiaryColor = Color(0xFF266489)
 
 val onboarding1Color = Color(0xFF4B545C)
