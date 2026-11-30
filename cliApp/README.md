@@ -63,6 +63,12 @@ OONI home resolution: the `OONI_HOME` environment variable, else `${user.home}/.
 `--config <file>` selects the config file only; it does not redirect the home. Data lives under
 `<ooniHome>/data`, logs under `<ooniHome>/logs`.
 
+Native libraries bundled in the distribution (gojni, passport, sqlite-jdbc) are extracted once into
+a per-user cache and reused by later runs: `~/Library/Caches/org.ooni.probe/natives` (macOS),
+`${XDG_CACHE_HOME:-~/.cache}/ooniprobe/natives` (Linux), `%LOCALAPPDATA%\ooniprobe\natives`
+(Windows). Override with `-Dooni.natives.cache.dir=<dir>`. Each library lives in a directory named
+after its content checksum; older versions are pruned automatically. `reset` does not clear it.
+
 Onboarding and autorun preferences persist to `<ooniHome>/data/probe.preferences.json` via
 `JsonFilePreferencesDataStore` (`org.ooni.probe.core`), not Android DataStore's protobuf format —
 see [issue #1546](https://github.com/ooni/probe-multiplatform/issues/1546) for why.

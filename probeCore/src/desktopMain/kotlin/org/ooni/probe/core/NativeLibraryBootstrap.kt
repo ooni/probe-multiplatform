@@ -2,8 +2,12 @@ package org.ooni.probe.core
 
 import co.touchlab.kermit.Logger
 import java.io.File
+import java.io.InputStream
+import java.net.JarURLConnection
+import java.nio.file.AtomicMoveNotSupportedException
 import java.nio.file.Files
 import java.nio.file.StandardCopyOption
+import java.util.zip.CRC32
 
 private data class BundledNativeLibrary(
     val dirName: String,
@@ -81,13 +85,23 @@ private val bundledNativeLibraries = listOf(
     ),
 )
 
+/**
+ * Points the native loaders (JNA, sqlite-jdbc, gojni, passport) at the bundled native libraries.
+ *
+ * With a [resourcesDirectory] (the packaged desktop app), the libraries are used in place. Without
+ * one (e.g. the CLI distribution), they are copied out of the dependency jars into a persistent
+ * per-user cache ([nativeCacheDirectory]) once, and reused by later runs.
+ */
 fun configureBundledNativeLibraries(
     resourcesDirectory: File? = System.getProperty("compose.application.resources.dir")?.let(::File),
+    cacheDirectory: File = nativeCacheDirectory(),
 ): NativeRuntimeBootstrapResult {
     val architecture = hostArchitecture() ?: return NativeRuntimeBootstrapResult(emptyList())
+    if (resourcesDirectory == null) {
+        return configureFromClasspath(architecture, cacheDirectory)
+    }
     val osFamily = architecture.substringBefore('-')
-    val root = resourcesDirectory ?: extractClasspathNativeLibraries(architecture)
-        ?: return NativeRuntimeBootstrapResult(emptyList())
+    val root = resourcesDirectory
     val applied = bundledNativeLibraries.mapNotNull { library ->
         val directory = sequenceOf(architecture, osFamily)
             .map { File(root, "${library.dirName}/$it") }
@@ -120,27 +134,107 @@ private fun hostArchitecture(): String? {
     }
 }
 
-private var classpathExtractDir: File? = null
+private var classpathApplied: NativeRuntimeBootstrapResult? = null
 
-// No resources directory (e.g. the CLI distribution): stage the libraries bundled inside the
-// dependency jars into a temp dir laid out as `<dirName>/<arch>/<fileName>`, so the regular
-// resolution above can wire the same loader properties against it.
-private fun extractClasspathNativeLibraries(architecture: String): File? {
-    classpathExtractDir?.let { return it }
+// No resources directory (e.g. the CLI distribution): use the libraries bundled inside the
+// dependency jars, cached on disk as `<cache>/<dirName>/<arch>/<checksum>/<fileName>`.
+private fun configureFromClasspath(
+    architecture: String,
+    cacheDirectory: File,
+): NativeRuntimeBootstrapResult {
+    classpathApplied?.let { return it }
     val classLoader = object {}.javaClass.classLoader
-    val tempRoot = Files.createTempDirectory("ooni-bundled-natives").toFile().apply { deleteOnExit() }
-    var extractedAny = false
-    bundledNativeLibraries.forEach { library ->
-        val resource = library.classpathResource(architecture) ?: return@forEach
-        val input = classLoader.getResourceAsStream(resource) ?: return@forEach
-        val directory = File(tempRoot, "${library.dirName}/$architecture").apply { mkdirs() }
-        val file = File(directory, resource.substringAfterLast('/')).apply { deleteOnExit() }
-        input.use { Files.copy(it, file.toPath(), StandardCopyOption.REPLACE_EXISTING) }
-        extractedAny = true
+    val cacheRoot = cacheDirectory.takeIf { it.mkdirs() || it.isDirectory }?.takeIf(File::canWrite)
+        ?: File(System.getProperty("java.io.tmpdir"), "ooniprobe-natives-${System.getProperty("user.name")}").also {
+            Logger.w("configureBundledNativeLibraries: ${cacheDirectory.absolutePath} not writable, using $it")
+        }
+    val applied = bundledNativeLibraries.mapNotNull { library ->
+        val resource = library.classpathResource(architecture) ?: return@mapNotNull null
+        val file = try {
+            cachedNativeLibrary(classLoader, resource, File(cacheRoot, "${library.dirName}/$architecture"))
+        } catch (e: Exception) {
+            Logger.w("configureBundledNativeLibraries: could not cache ${library.dirName}", e)
+            null
+        } ?: return@mapNotNull null
+        library.staticProperties.forEach(System::setProperty)
+        library.onResolved(file.parentFile, file)
+        library.dirName
     }
-    if (!extractedAny) return null
-    Logger.i("configureBundledNativeLibraries: staged classpath natives in ${tempRoot.absolutePath}")
-    return tempRoot.also { classpathExtractDir = it }
+    Logger.i("configureBundledNativeLibraries: applied $applied from ${cacheRoot.absolutePath}")
+    return NativeRuntimeBootstrapResult(applied).also { classpathApplied = it }
+}
+
+/**
+ * Returns the cached copy of classpath [resource] under [libraryCacheDir], extracting it first if
+ * this exact content isn't cached yet. The copy lives in a sub-directory named after the content's
+ * CRC-32, so a changed library gets a new directory and never overwrites one another process may
+ * have loaded. Extraction writes a temp file and renames it, so concurrent runs are safe.
+ */
+internal fun cachedNativeLibrary(
+    classLoader: ClassLoader,
+    resource: String,
+    libraryCacheDir: File,
+): File? {
+    val url = classLoader.getResource(resource) ?: return null
+    val fileName = resource.substringAfterLast('/')
+    // Jar entries store their CRC, so no decompression is needed to find the cache key.
+    val checksum = (url.openConnection() as? JarURLConnection)?.jarEntry?.crc?.takeIf { it >= 0 }
+        ?: url.openStream().use(::crc32)
+    val key = checksum.toString(16).padStart(8, '0')
+    val target = File(libraryCacheDir, "$key/$fileName")
+    if (!target.isFile) {
+        target.parentFile.mkdirs()
+        val temp = Files.createTempFile(target.parentFile.toPath(), "$fileName.", ".tmp")
+        try {
+            url.openStream().use { Files.copy(it, temp, StandardCopyOption.REPLACE_EXISTING) }
+            try {
+                Files.move(temp, target.toPath(), StandardCopyOption.ATOMIC_MOVE)
+            } catch (_: AtomicMoveNotSupportedException) {
+                Files.move(temp, target.toPath(), StandardCopyOption.REPLACE_EXISTING)
+            }
+            Logger.i("configureBundledNativeLibraries: cached $fileName in ${target.parentFile}")
+        } finally {
+            Files.deleteIfExists(temp)
+        }
+    }
+    pruneOtherVersions(libraryCacheDir, keep = key)
+    return target
+}
+
+private fun crc32(input: InputStream): Long {
+    val crc = CRC32()
+    val buffer = ByteArray(1 shl 16)
+    while (true) {
+        val read = input.read(buffer)
+        if (read < 0) return crc.value
+        crc.update(buffer, 0, read)
+    }
+}
+
+// Best effort: drop cached copies of other versions of this library. Failures (e.g. a DLL still
+// loaded by another process on Windows) are ignored; the next run retries.
+private fun pruneOtherVersions(
+    libraryCacheDir: File,
+    keep: String,
+) {
+    libraryCacheDir.listFiles()?.filter { it.isDirectory && it.name != keep }?.forEach { it.deleteRecursively() }
+}
+
+/**
+ * Per-user cache for native libraries extracted from the classpath. Override with the
+ * `ooni.natives.cache.dir` system property.
+ */
+fun nativeCacheDirectory(): File {
+    System.getProperty("ooni.natives.cache.dir")?.takeIf { it.isNotBlank() }?.let { return File(it) }
+    val home = System.getProperty("user.home").orEmpty()
+    val osName = System.getProperty("os.name").orEmpty().lowercase()
+    val base = when {
+        osName.contains("mac") -> File(home, "Library/Caches/org.ooni.probe")
+        osName.contains("windows") ->
+            File(System.getenv("LOCALAPPDATA")?.takeIf { it.isNotBlank() } ?: "$home\\AppData\\Local", "ooniprobe")
+        else -> File(System.getenv("XDG_CACHE_HOME")?.takeIf { it.isNotBlank() } ?: "$home/.cache", "ooniprobe")
+    }
+    return File(base, "natives")
 }
 
 private fun prependPathProperty(
