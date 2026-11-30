@@ -51,6 +51,7 @@ dependencies {
     implementation(libs.clikt)
     implementation(libs.kotlinx.coroutines.core)
     implementation(libs.kotlin.datetime)
+    implementation(libs.kermit)
     // The Cli*Gateway desktop implementations (moved from probeCore) construct SqlDriver/Database,
     // DataStore preferences, Json, and okio.FileSystem directly.
     implementation(libs.sqldelight.jvm)

@@ -11,44 +11,43 @@ private var windowsDllDirectorySet = false
 
 private val desktopOs get() = Platform.Desktop(System.getProperty("os.name")).os
 
+/**
+ * Loads a native library only from where this app ships it, never from `java.library.path` or
+ * other external locations:
+ * 1. the Compose application resources directory (`compose.application.resources.dir`), set for
+ *    the desktop app when run or packaged;
+ * 2. otherwise the copy bundled as a classpath resource (`<os>/<file>`), e.g. inside the
+ *    desktopShared jar on the CLI distribution.
+ */
 fun loadNativeLibrary(libraryName: String): Boolean {
+    val fileName = getLibraryFileForOs(libraryName)
+
     val resourcesPath = System.getProperty("compose.application.resources.dir")
     if (resourcesPath != null) {
-        // Load from resources directory
-        val fileName = getLibraryFileForOs(libraryName)
-        val libraryPath = resourcesPath + File.separator + fileName
-        try {
-            @Suppress("UnsafeDynamicallyLoadedCode")
-            System.load(libraryPath)
-            Logger.d("Successfully loaded $libraryName library from resources: $libraryPath")
-            return true
-        } catch (e: UnsatisfiedLinkError) {
-            Logger.w(
-                "Failed to load $libraryName library from resources ($libraryPath), trying system library path.",
-                e,
-            )
+        val libraryFile = File(resourcesPath, fileName)
+        if (libraryFile.isFile) {
+            // On Windows, the DLL search path must include the resources directory before loading
+            // any DLL that depends on libwinpthread-1.dll.
+            if (desktopOs == DesktopOS.Windows && !windowsDllDirectorySet) {
+                setWindowsDllSearchPath(resourcesPath)
+                windowsDllDirectorySet = true
+            }
+            try {
+                @Suppress("UnsafeDynamicallyLoadedCode")
+                System.load(libraryFile.absolutePath)
+                Logger.d("Successfully loaded $libraryName library from resources: $libraryFile")
+                return true
+            } catch (e: UnsatisfiedLinkError) {
+                Logger.w("Failed to load $libraryName library from resources ($libraryFile)", e)
+            }
+        } else {
+            Logger.d("$fileName not found in resources ($resourcesPath)")
         }
-        // On Windows, we need to ensure the DLL search path includes the resources directory
-        // This must be done before loading any DLL that depends on libwinpthread-1.dll
-        if (desktopOs == DesktopOS.Windows && !windowsDllDirectorySet) {
-            setWindowsDllSearchPath(resourcesPath)
-            windowsDllDirectorySet = true
-        }
-    } else {
-        // Fallback to system library path
-        Logger.d("compose.application.resources.dir not set, using system library path")
     }
 
-    try {
-        System.loadLibrary(libraryName)
-        return true
-    } catch (e: UnsatisfiedLinkError) {
-        Logger.w("Failed to load native library $libraryName, trying classpath resources", e)
+    return loadBundledNativeLibrary(libraryName).also { loaded ->
+        if (!loaded) Logger.w("Failed to load native library $libraryName")
     }
-
-    // Last resort: the library bundled as a classpath resource (e.g. inside the desktopShared
-    // jar on the CLI distribution, where no resources dir or library path is set up).
-    return loadBundledNativeLibrary(libraryName)
 }
 
 // Extracts `<os>/<lib>` from the jar into a temp directory and loads it from there.
@@ -60,7 +59,10 @@ private fun loadBundledNativeLibrary(libraryName: String): Boolean {
         DesktopOS.Other -> return false
     }
     val fileName = getLibraryFileForOs(libraryName)
-    val input = object {}.javaClass.getResourceAsStream("/$osDir/$fileName") ?: return false
+    val input = object {}.javaClass.getResourceAsStream("/$osDir/$fileName") ?: run {
+        Logger.d("$fileName not found in classpath resources (/$osDir)")
+        return false
+    }
 
     val tempDir = Files.createTempDirectory("ooni-native").apply { toFile().deleteOnExit() }
     // Windows DLLs may depend on sibling DLLs (e.g. libwinpthread-1.dll); extract them too and
