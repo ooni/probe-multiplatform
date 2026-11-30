@@ -31,10 +31,14 @@ class BackgroundWorkLimit(
         return (now() - reachedAt) in 0 until WINDOW.inWholeMilliseconds
     }
 
-    // The system restarts the stopped worker right away, so it must see this immediately
-    suspend fun markReached() {
+    // Doesn't suspend, so callers can act on the limit before the DataStore write
+    fun markReachedInMemory(): Long {
         val reachedAt = now()
         inMemoryReachedAt = reachedAt
+        return reachedAt
+    }
+
+    suspend fun persistReached(reachedAt: Long) {
         setPreference(KEY, reachedAt)
     }
 
