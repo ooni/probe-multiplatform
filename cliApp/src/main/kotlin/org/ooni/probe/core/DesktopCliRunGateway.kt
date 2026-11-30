@@ -70,6 +70,7 @@ import org.ooni.probe.domain.proxy.TestProxy
 import org.ooni.probe.shared.Platform
 import org.ooni.probe.shared.PlatformInfo
 import java.io.File
+import kotlin.time.Duration.Companion.seconds
 
 /**
  * Builds the desktop/JVM CLI run gateway.
@@ -130,7 +131,8 @@ private class DesktopCliRunGateway(
     private val proxyOption: ProxyOption =
         config.proxy?.takeIf { it.isNotEmpty() }?.let(ProxyOption::Custom) ?: ProxyOption.None
 
-    // CLI engine preferences: `--no-collector` disables uploads; proxy/geoip come from the config.
+    // CLI engine preferences: `--no-collector` disables uploads, `--max-runtime` bounds the
+    // websites test; proxy/geoip come from the config.
     private val getEnginePreferences: suspend () -> EnginePreferences = {
         EnginePreferences(
             enabledWebCategories = emptyList(),
@@ -138,7 +140,7 @@ private class DesktopCliRunGateway(
             uploadResults = !currentOptions.noCollector,
             proxy = config.proxy,
             geoipDbPath = config.geoipDbPath,
-            maxRuntime = null,
+            maxRuntime = currentOptions.maxRuntimeSeconds?.takeIf { it > 0 }?.seconds,
         )
     }
 

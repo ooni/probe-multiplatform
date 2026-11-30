@@ -51,6 +51,11 @@ interface CliRunGateway {
 data class CliRunOptions(
     val noCollector: Boolean = false,
     val noCreds: Boolean = false,
+    /**
+     * Stop the websites test after this many seconds (the engine adds the same 30 s grace period
+     * as the apps). Null or 0 means no limit: every URL from the check-in is measured.
+     */
+    val maxRuntimeSeconds: Int? = null,
 )
 
 /** UI-free projection of [RunBackgroundState]; mirrors the style of [CliUploadProgress]. */

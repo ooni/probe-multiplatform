@@ -187,6 +187,35 @@ class RunCommandTest {
     }
 
     @Test
+    fun maxRuntimeReflectedInOptions() {
+        val factory = FakeCliRunGatewayFactory()
+        runCli("run", "websites", "--max-runtime", "90", run = factory)
+        assertEquals(90, factory.gateway.options.single().maxRuntimeSeconds)
+    }
+
+    @Test
+    fun maxRuntimeOnBareRunReflectedInOptions() {
+        val factory = FakeCliRunGatewayFactory()
+        runCli("run", "--max-runtime", "0", run = factory)
+        assertEquals(0, factory.gateway.options.single().maxRuntimeSeconds)
+    }
+
+    @Test
+    fun maxRuntimeDefaultsToNoLimit() {
+        val factory = FakeCliRunGatewayFactory()
+        runCli("run", "websites", run = factory)
+        assertEquals(null, factory.gateway.options.single().maxRuntimeSeconds)
+    }
+
+    @Test
+    fun negativeMaxRuntimeIsUsageError() {
+        val factory = FakeCliRunGatewayFactory()
+        val result = runCli("run", "websites", "--max-runtime", "-5", run = factory)
+        assertEquals(USAGE_ERROR_EXIT_CODE, result.code)
+        assertTrue(factory.gateway.options.isEmpty())
+    }
+
+    @Test
     fun onboardingCompleteLetsRunProceed() {
         val factory = FakeCliRunGatewayFactory()
         val result = runCli("run", "performance", run = factory, storage = FakeRunStorageGateway(onboarded = true))

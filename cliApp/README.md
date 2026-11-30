@@ -42,6 +42,9 @@ Groups: `websites`, `im`, `performance`, `circumvention`, `middlebox`, `experime
   run with a file/line diagnostic before measuring.
 - `--no-collector` skips uploading results; `--no-creds` skips credential preparation and uses the
   anonymous submission path.
+- `--max-runtime <seconds>` stops the websites test after that many seconds (the engine adds a 30 s
+  grace period, as in the apps). The default, `0`, means no limit: bare `run websites` measures every
+  URL returned by the check-in (often 1,000+ URLs, taking hours). The apps default to 90 seconds.
 - Running requires completed onboarding; in `--batch` mode an incomplete onboarding fails with a
   message to run `ooniprobe onboard --yes`.
 

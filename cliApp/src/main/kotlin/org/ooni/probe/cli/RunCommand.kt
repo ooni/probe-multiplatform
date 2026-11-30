@@ -7,8 +7,11 @@ import com.github.ajalt.clikt.core.subcommands
 import com.github.ajalt.clikt.parameters.groups.provideDelegate
 import com.github.ajalt.clikt.parameters.options.flag
 import com.github.ajalt.clikt.parameters.options.multiple
+import com.github.ajalt.clikt.parameters.options.help
 import com.github.ajalt.clikt.parameters.options.option
+import com.github.ajalt.clikt.parameters.types.int
 import com.github.ajalt.clikt.parameters.types.path
+import com.github.ajalt.clikt.parameters.types.restrictTo
 import kotlinx.coroutines.flow.collect
 import kotlinx.coroutines.runBlocking
 import org.ooni.engine.models.TaskOrigin
@@ -164,6 +167,12 @@ internal object RunGroupResolver {
 
 // ---- run command ----------------------------------------------------------------------------
 
+private fun CliktCommand.maxRuntimeOption() =
+    option("--max-runtime", metavar = "SECONDS")
+        .int()
+        .restrictTo(min = 0)
+        .help("Stop the websites test after SECONDS (0 = no limit, the default)")
+
 internal class RunCommand(
     private val output: CliOutput,
     private val runGatewayFactory: CliRunGatewayFactory,
@@ -175,6 +184,7 @@ internal class RunCommand(
     private val runtimeContext by requireObject<CliRuntimeContext>()
     private val noCollector by option("--no-collector").flag()
     private val noCreds by option("--no-creds").flag()
+    private val maxRuntime by maxRuntimeOption()
 
     init {
         subcommands(
@@ -200,7 +210,7 @@ internal class RunCommand(
             signals = signals,
             runtime = runtime,
             groups = RunGroupResolver.groupsFor("all"),
-            options = CliRunOptions(noCollector = noCollector, noCreds = noCreds),
+            options = CliRunOptions(noCollector = noCollector, noCreds = noCreds, maxRuntimeSeconds = maxRuntime),
         )
     }
 }
@@ -216,6 +226,7 @@ private abstract class RunGroupCommand(
     protected val runtimeContext by requireObject<CliRuntimeContext>()
     private val noCollector by option("--no-collector").flag()
     private val noCreds by option("--no-creds").flag()
+    private val maxRuntime by maxRuntimeOption()
 
     protected abstract val groupName: String
 
@@ -234,7 +245,7 @@ private abstract class RunGroupCommand(
             signals = signals,
             runtime = runtime,
             groups = RunGroupResolver.groupsFor(groupName),
-            options = CliRunOptions(noCollector = noCollector, noCreds = noCreds),
+            options = CliRunOptions(noCollector = noCollector, noCreds = noCreds, maxRuntimeSeconds = maxRuntime),
             websiteInputs = inputs,
         )
     }
