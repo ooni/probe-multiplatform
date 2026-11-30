@@ -9,6 +9,7 @@ import org.ooni.probe.core.CliAutoRunGateway
 import org.ooni.probe.core.CliAutoRunStatus
 import java.nio.file.Files
 import java.nio.file.Path
+import kotlin.test.AfterTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
@@ -18,6 +19,15 @@ class AutorunCommandTest {
     private val runtime = CliRuntime(
         paths = CliPathLayout.create(ooniHome = Path.of("/tmp/ooni-cli-autorun-home"), tempDir = Path.of("/tmp")),
     )
+
+    private val tempHomes = mutableListOf<Path>()
+
+    private fun tempHome(prefix: String): Path = Files.createTempDirectory(prefix).also(tempHomes::add)
+
+    @AfterTest
+    fun deleteTempHomes() {
+        tempHomes.forEach { it.toFile().deleteRecursively() }
+    }
 
     // ---- status ----
 
@@ -79,7 +89,7 @@ class AutorunCommandTest {
 
     @Test
     fun logShowReadsTempLogFile() {
-        val home = Files.createTempDirectory("ooni-cli-autorun-log")
+        val home = tempHome("ooni-cli-autorun-log")
         val logRuntime = CliRuntime(paths = CliPathLayout.create(ooniHome = home, tempDir = Path.of("/tmp")))
         val logPath = autorunLogPath(logRuntime)
         Files.createDirectories(logPath.parent)
@@ -96,7 +106,7 @@ class AutorunCommandTest {
 
     @Test
     fun logShowWithNoFilePrintsDeterministicMessage() {
-        val home = Files.createTempDirectory("ooni-cli-autorun-nolog")
+        val home = tempHome("ooni-cli-autorun-nolog")
         val logRuntime = CliRuntime(paths = CliPathLayout.create(ooniHome = home, tempDir = Path.of("/tmp")))
         val logPath = autorunLogPath(logRuntime)
 
@@ -110,7 +120,7 @@ class AutorunCommandTest {
 
     @Test
     fun logStreamPrintsExistingContentsThenFollowsConfiguredPath() {
-        val home = Files.createTempDirectory("ooni-cli-autorun-stream")
+        val home = tempHome("ooni-cli-autorun-stream")
         val logRuntime = CliRuntime(paths = CliPathLayout.create(ooniHome = home, tempDir = Path.of("/tmp")))
         val logPath = autorunLogPath(logRuntime)
         Files.createDirectories(logPath.parent)
@@ -127,7 +137,7 @@ class AutorunCommandTest {
 
     @Test
     fun logStreamWithNoFileStillFollowsConfiguredPath() {
-        val home = Files.createTempDirectory("ooni-cli-autorun-stream-empty")
+        val home = tempHome("ooni-cli-autorun-stream-empty")
         val logRuntime = CliRuntime(paths = CliPathLayout.create(ooniHome = home, tempDir = Path.of("/tmp")))
         val logPath = autorunLogPath(logRuntime)
         val follower = RecordingAutorunLogFollower()

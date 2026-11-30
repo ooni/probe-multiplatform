@@ -14,14 +14,18 @@ class NativeLibraryBootstrapTest {
             "x86_64", "amd64" -> "darwin-x86-64"
             else -> "darwin"
         }
-        val library = root.resolve("gojni/$architecture/libgojni.dylib")
-        library.parentFile.mkdirs()
-        library.writeText("")
+        try {
+            val library = root.resolve("gojni/$architecture/libgojni.dylib")
+            library.parentFile.mkdirs()
+            library.writeText("")
 
-        val result = configureBundledNativeLibraries(root)
+            val result = configureBundledNativeLibraries(root)
 
-        assertEquals(listOf("gojni"), result.appliedLibraries)
-        assertEquals(library.parentFile.absolutePath, System.getProperty("ooni.gojni.boot.library.path"))
-        assertEquals(library.name, System.getProperty("ooni.gojni.boot.library.name"))
+            assertEquals(listOf("gojni"), result.appliedLibraries)
+            assertEquals(library.parentFile.absolutePath, System.getProperty("ooni.gojni.boot.library.path"))
+            assertEquals(library.name, System.getProperty("ooni.gojni.boot.library.name"))
+        } finally {
+            root.deleteRecursively()
+        }
     }
 }

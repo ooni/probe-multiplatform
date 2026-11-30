@@ -35,6 +35,7 @@ class DesktopCliAutoRunGatewayTest {
                 assertTrue(status.testCount >= status.descriptorCount, "test count should cover each group's net tests")
             } finally {
                 gateway.close()
+                dataDir.toFile().deleteRecursively()
             }
         }
 
@@ -50,6 +51,7 @@ class DesktopCliAutoRunGatewayTest {
                 assertEquals(gateway.status(), gateway.status())
             } finally {
                 gateway.close()
+                dataDir.toFile().deleteRecursively()
             }
         }
 }
