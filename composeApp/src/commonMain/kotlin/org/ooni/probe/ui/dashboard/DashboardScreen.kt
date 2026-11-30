@@ -2,6 +2,7 @@ package org.ooni.probe.ui.dashboard
 
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -19,13 +20,12 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
+import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.ColorFilter
@@ -65,6 +65,7 @@ import org.ooni.probe.data.models.ArticleModel
 import org.ooni.probe.data.models.RunBackgroundState
 import org.ooni.probe.ui.articles.ArticleCard
 import org.ooni.probe.ui.shared.IgnoreBatteryOptimizationDialog
+import org.ooni.probe.ui.shared.ListDefaults
 import org.ooni.probe.ui.shared.TestRunErrorMessages
 import org.ooni.probe.ui.shared.VerticalScrollbar
 import org.ooni.probe.ui.shared.isHeightCompact
@@ -326,11 +327,18 @@ private fun ArticlesSection(
             .padding(bottom = 16.dp),
     )
 
-    articles.forEach { article ->
-        ArticleCard(
-            article = article,
-            onClick = { onEvent(DashboardViewModel.Event.ArticleClicked(article)) },
-        )
+    Column(
+        verticalArrangement = Arrangement.spacedBy(ListDefaults.ItemGap),
+        modifier = Modifier.padding(horizontal = 16.dp),
+    ) {
+        articles.forEachIndexed { index, article ->
+            ArticleCard(
+                article = article,
+                onClick = { onEvent(DashboardViewModel.Event.ArticleClicked(article)) },
+                isFirst = index == 0,
+                isLast = index == articles.lastIndex,
+            )
+        }
     }
 
     if (showReadMore) {

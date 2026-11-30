@@ -3,6 +3,8 @@ package org.ooni.probe.ui.articles
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.IntrinsicSize
@@ -12,10 +14,14 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.CornerSize
+import androidx.compose.foundation.shape.ZeroCornerSize
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedCard
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -49,22 +55,23 @@ import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
 import org.ooni.probe.data.models.ArticleModel
 import org.ooni.probe.shared.toDateTime
+import org.ooni.probe.ui.shared.ListDefaults
 import org.ooni.probe.ui.shared.articleFormat
 import org.ooni.probe.ui.theme.AppTheme
 import org.ooni.probe.ui.theme.LocalCustomColors
+import org.ooni.probe.ui.theme.itemShape
 
 @Composable
 fun ArticleCard(
     article: ArticleModel,
     onClick: () -> Unit,
+    isFirst: Boolean,
+    isLast: Boolean,
 ) {
-    OutlinedCard(
-        onClick = onClick,
-        colors = CardDefaults
-            .outlinedCardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLowest),
-        modifier = Modifier
-            .padding(horizontal = 16.dp)
-            .padding(bottom = 8.dp),
+    Surface(
+        color = MaterialTheme.colorScheme.surfaceContainer,
+        shape = itemShape(isFirst, isLast),
+        modifier = Modifier.clickable(onClick = onClick),
     ) {
         Row(
             Modifier
@@ -127,13 +134,14 @@ fun ArticleCard(
                     modifier = Modifier
                         .fillMaxHeight()
                         .height(IntrinsicSize.Min)
-                        .clip(MaterialTheme.shapes.medium)
+                        .clip(
+                            MaterialTheme.shapes.small.copy(
+                                topEnd = ZeroCornerSize,
+                                bottomEnd = ZeroCornerSize,
+                            )
+                        )
                         .background(MaterialTheme.colorScheme.surfaceVariant)
-                        .border(
-                            Dp.Hairline,
-                            MaterialTheme.colorScheme.onSurface.copy(alpha = 0.25f),
-                            MaterialTheme.shapes.medium,
-                        ).weight(1f),
+                        .weight(1f),
                 ) {
                     Image(
                         painter = painter,
@@ -165,16 +173,33 @@ fun ArticleCard(
 @Preview
 fun ArticleCellPreview() {
     AppTheme {
-        ArticleCard(
-            article = ArticleModel(
-                url = ArticleModel.Url("http://ooni.org"),
-                title = "Join us at the OMG Village at the Global Gathering 2025!",
-                description = "Hello there.",
-                imageUrl = "https://ooni.org/images/logos/OONI-VerticalColor@2x.png",
-                source = ArticleModel.Source.Blog,
-                time = LocalDate(2025, 4, 1).toDateTime(),
-            ),
-            onClick = {},
+        val article = ArticleModel(
+            url = ArticleModel.Url("http://ooni.org"),
+            title = "Join us at the OMG Village at the Global Gathering 2025!",
+            description = "Hello there.",
+            imageUrl = "https://ooni.org/images/logos/OONI-VerticalColor@2x.png",
+            source = ArticleModel.Source.Blog,
+            time = LocalDate(2025, 4, 1).toDateTime(),
         )
+        Column(verticalArrangement = Arrangement.spacedBy(ListDefaults.ItemGap)) {
+            ArticleCard(
+                article = article,
+                onClick = {},
+                isFirst = true,
+                isLast = false,
+            )
+            ArticleCard(
+                article = article,
+                onClick = {},
+                isFirst = false,
+                isLast = false,
+            )
+            ArticleCard(
+                article = article,
+                onClick = {},
+                isFirst = false,
+                isLast = true,
+            )
+        }
     }
 }
