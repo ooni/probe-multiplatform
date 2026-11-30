@@ -1,6 +1,7 @@
 package org.ooni.probe.ui.articles
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -8,11 +9,13 @@ import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.navigationBars
+import androidx.compose.foundation.layout.plus
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.pulltorefresh.PullToRefreshDefaults
@@ -28,6 +31,7 @@ import ooniprobe.composeapp.generated.resources.Res
 import ooniprobe.composeapp.generated.resources.ic_refresh
 import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
+import org.ooni.probe.ui.shared.ListDefaults
 import org.ooni.probe.ui.shared.NavigationBackButton
 import org.ooni.probe.ui.shared.TopBar
 import org.ooni.probe.ui.shared.VerticalScrollbar
@@ -70,17 +74,20 @@ fun ArticlesScreen(
             Box(Modifier.fillMaxSize()) {
                 val lazyListState = rememberLazyListState()
                 LazyColumn(
-                    contentPadding = PaddingValues(
-                        top = 16.dp,
-                        bottom = 16.dp +
-                            WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding(),
-                    ),
+                    verticalArrangement = Arrangement.spacedBy(ListDefaults.ItemGap),
+                    contentPadding = PaddingValues(all = 16.dp)
+                        .plus(WindowInsets.navigationBars.asPaddingValues()),
                     state = lazyListState,
                 ) {
-                    items(state.articles, key = { it.url.value }) { article ->
+                    itemsIndexed(
+                        items = state.articles,
+                        key = { _, article -> article.url.value },
+                    ) { index, article ->
                         ArticleCard(
                             article = article,
                             onClick = { onEvent(ArticlesViewModel.Event.ArticleClicked(article)) },
+                            isFirst = index == 0,
+                            isLast = index == state.articles.lastIndex,
                         )
                     }
                 }

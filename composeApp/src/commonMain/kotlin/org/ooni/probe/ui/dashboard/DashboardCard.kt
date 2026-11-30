@@ -13,11 +13,25 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedCard
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.painter.Painter
+import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.compose.ui.unit.dp
+import ooniprobe.composeapp.generated.resources.Common_Dismiss
+import ooniprobe.composeapp.generated.resources.Dashboard_TestsMoved_Action
+import ooniprobe.composeapp.generated.resources.Dashboard_TestsMoved_Description
+import ooniprobe.composeapp.generated.resources.Dashboard_TestsMoved_Title
+import ooniprobe.composeapp.generated.resources.Res
+import ooniprobe.composeapp.generated.resources.ic_tests
+import org.jetbrains.compose.resources.painterResource
+import org.jetbrains.compose.resources.stringResource
+import org.ooni.probe.ui.theme.AppTheme
+import org.ooni.probe.ui.theme.cardTitle
 
 @Composable
 fun DashboardCard(
@@ -28,14 +42,10 @@ fun DashboardCard(
     endActions: @Composable () -> Unit = {},
     icon: Painter? = null,
 ) {
-    OutlinedCard(
-        colors = CardDefaults.outlinedCardColors(
-            disabledContainerColor = MaterialTheme.colorScheme.surfaceContainerLowest,
-            disabledContentColor = MaterialTheme.colorScheme.onSurface,
-        ),
+    Surface(
+        color = MaterialTheme.colorScheme.surfaceContainer,
+        shape = MaterialTheme.shapes.large,
         modifier = modifier.padding(horizontal = 16.dp, vertical = 4.dp),
-        onClick = {},
-        enabled = false,
     ) {
         Box {
             icon?.let {
@@ -74,5 +84,37 @@ fun DashboardCard(
                 }
             }
         }
+    }
+}
+
+@Composable
+@PreviewLightDark
+fun DashboardCardPreview() {
+    AppTheme {
+        DashboardCard(
+            title = {
+                Text(
+                    stringResource(Res.string.Dashboard_TestsMoved_Title),
+                    style = MaterialTheme.typography.cardTitle,
+                )
+            },
+            content = {
+                Text(stringResource(Res.string.Dashboard_TestsMoved_Description))
+            },
+            startActions = {
+                TextButton(onClick = { }) {
+                    Text(
+                        stringResource(Res.string.Common_Dismiss),
+                        color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.66f),
+                    )
+                }
+            },
+            endActions = {
+                TextButton(onClick = { }) {
+                    Text(stringResource(Res.string.Dashboard_TestsMoved_Action))
+                }
+            },
+            icon = painterResource(Res.drawable.ic_tests),
+        )
     }
 }

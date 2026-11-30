@@ -1,11 +1,13 @@
 package org.ooni.probe.data.models
 
+import androidx.compose.runtime.Immutable
 import kotlinx.datetime.DateTimeUnit
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.LocalDateTime
 import kotlinx.datetime.minus
 import org.ooni.probe.shared.today
 
+@Immutable
 data class ArticleModel(
     val url: Url,
     val title: String,
@@ -18,7 +20,7 @@ data class ArticleModel(
         val value: String,
     )
 
-    val isRecent get() = time.date >= LocalDate.today().minus(7, DateTimeUnit.DAY)
+    val isRecent = time.date >= LocalDate.today().minus(7, DateTimeUnit.DAY)
 
     enum class Source(
         val value: String,

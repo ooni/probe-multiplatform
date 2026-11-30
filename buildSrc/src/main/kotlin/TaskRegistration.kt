@@ -694,17 +694,21 @@ private fun Project.macOsCodeSign(path: String) {
 }
 
 private fun Project.registerResourceTasks(config: AppConfig) {
+    // Resolved at configuration time: the configuration cache forbids
+    // accessing Task.project during execution.
+    val projectDir = projectDir.absolutePath
+    val brandingFolder = config.folder
+
     tasks.register("copyBrandingToCommonResources") {
         group = "ooni"
         description = "Copy branding resources to common resources directory"
         doLast {
-            val projectDir = project.projectDir.absolutePath
             copyRecursive(
-                from = File(projectDir, "src/${config.folder}/res"),
+                from = File(projectDir, "src/$brandingFolder/res"),
                 to = File(projectDir, "src/commonMain/res"),
             )
             copyRecursive(
-                from = File(projectDir, "src/${config.folder}/composeResources"),
+                from = File(projectDir, "src/$brandingFolder/composeResources"),
                 to = File(projectDir, "src/commonMain/composeResources"),
             )
         }
@@ -714,8 +718,6 @@ private fun Project.registerResourceTasks(config: AppConfig) {
         group = "ooni"
         description = "Clean copied common resources from flavor directories"
         doLast {
-            val projectDir = project.projectDir.absolutePath
-
             deleteFilesFromGitIgnore("$projectDir/src/commonMain/res")
             deleteFilesFromGitIgnore("$projectDir/src/commonMain/resources")
             deleteFilesFromGitIgnore("$projectDir/src/commonMain/composeResources")
