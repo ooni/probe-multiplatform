@@ -32,6 +32,10 @@ class BackgroundWorkLimitTest {
             now = { now },
         )
 
+    private suspend fun BackgroundWorkLimit.markReached() {
+        persistReached(markReachedInMemory())
+    }
+
     @Test
     fun notExhaustedByDefault() =
         runTest {
@@ -45,6 +49,18 @@ class BackgroundWorkLimitTest {
             limit.markReached()
             assertEquals(now, stored.value)
             assertTrue(limit.isExhausted())
+        }
+
+    @Test
+    fun exhaustedInMemoryBeforePersist() =
+        runTest {
+            val limit = limit()
+            val reachedAt = limit.markReachedInMemory()
+            assertNull(stored.value)
+            assertTrue(limit.isExhausted())
+
+            limit.persistReached(reachedAt)
+            assertEquals(now, stored.value)
         }
 
     @Test

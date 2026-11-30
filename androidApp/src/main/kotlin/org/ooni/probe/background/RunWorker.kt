@@ -108,9 +108,12 @@ class RunWorker(
     }
 
     private fun onStoppedBySystem() {
-        backgroundWorkLimit.markReachedIfNeeded("Run Worker", stopReasonOrNull())
         // Don't wait for the engine's next event, or the service may not stop in time
-        cancelCurrentTest()
+        backgroundWorkLimit.markReachedIfNeeded(
+            workerName = "Run Worker",
+            stopReason = stopReasonOrNull(),
+            interrupt = { cancelCurrentTest() },
+        )
     }
 
     private suspend fun work() {
