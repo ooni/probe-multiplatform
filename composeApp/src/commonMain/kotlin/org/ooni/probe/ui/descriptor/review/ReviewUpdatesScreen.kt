@@ -33,8 +33,10 @@ import ooniprobe.composeapp.generated.resources.ic_close
 import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
 import org.ooni.engine.models.TestType
+import org.ooni.engine.models.labelRes
 import org.ooni.probe.data.models.DescriptorItem
 import org.ooni.probe.ui.descriptors.TestDescriptorLabel
+import org.ooni.probe.ui.models.shortDescription
 import org.ooni.probe.ui.shared.TopBar
 
 @Composable

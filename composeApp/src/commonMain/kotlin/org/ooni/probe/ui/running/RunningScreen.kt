@@ -42,8 +42,13 @@ import ooniprobe.composeapp.generated.resources.ooni_empty_state
 import ooniprobe.composeapp.generated.resources.test_circumvention
 import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
+import org.ooni.engine.models.displayName
 import org.ooni.probe.data.models.Animation
 import org.ooni.probe.data.models.RunBackgroundState
+import org.ooni.probe.ui.models.animation
+import org.ooni.probe.ui.models.color
+import org.ooni.probe.ui.models.icon
+import org.ooni.probe.ui.models.title
 import org.ooni.probe.ui.shared.LottieAnimation
 import org.ooni.probe.ui.shared.NavigationBackButton
 import org.ooni.probe.ui.shared.TestRunErrorMessages

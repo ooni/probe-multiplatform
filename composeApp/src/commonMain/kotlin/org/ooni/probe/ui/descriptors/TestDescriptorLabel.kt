@@ -17,6 +17,9 @@ import ooniprobe.composeapp.generated.resources.Res
 import ooniprobe.composeapp.generated.resources.ooni_empty_state
 import org.jetbrains.compose.resources.painterResource
 import org.ooni.probe.data.models.DescriptorItem
+import org.ooni.probe.ui.models.color
+import org.ooni.probe.ui.models.icon
+import org.ooni.probe.ui.models.title
 
 @Composable
 fun TestDescriptorLabel(

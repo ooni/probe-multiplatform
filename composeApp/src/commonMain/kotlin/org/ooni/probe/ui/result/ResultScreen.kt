@@ -94,8 +94,11 @@ import org.ooni.probe.data.models.ResultItem
 import org.ooni.probe.data.models.downloadSpeed
 import org.ooni.probe.data.models.ping
 import org.ooni.probe.data.models.uploadSpeed
-import org.ooni.probe.data.models.videoQuality
 import org.ooni.probe.shared.formatDataUsageFromKb
+import org.ooni.probe.ui.models.color
+import org.ooni.probe.ui.models.title
+import org.ooni.probe.ui.models.unitStringRes
+import org.ooni.probe.ui.models.videoQuality
 import org.ooni.probe.ui.result.ResultViewModel.MeasurementGroupItem.Group
 import org.ooni.probe.ui.result.ResultViewModel.MeasurementGroupItem.Single
 import org.ooni.probe.ui.results.UploadResults
@@ -505,7 +508,7 @@ private fun SummaryPerformance(item: ResultItem) {
                 )
 
                 Text(
-                    stringResource(it.unitStringId),
+                    stringResource(it.unitStringRes),
                     style = MaterialTheme.typography.labelLarge,
                     modifier = Modifier.padding(bottom = 8.dp),
                     maxLines = 1,
@@ -546,7 +549,7 @@ private fun SummaryPerformance(item: ResultItem) {
                 )
 
                 Text(
-                    stringResource(it.unitStringId),
+                    stringResource(it.unitStringRes),
                     style = MaterialTheme.typography.labelLarge,
                     modifier = Modifier.padding(bottom = 8.dp),
                     maxLines = 1,
@@ -621,7 +624,7 @@ private fun SummaryNetwork(item: ResultItem) {
             Text(
                 item.network?.let { network ->
                     val asn = when {
-                        !item.network.isValid() -> stringResource(Res.string.TestResults_NotAvailable)
+                        !network.isValid() -> stringResource(Res.string.TestResults_NotAvailable)
                         else -> network.asn.orEmpty()
                     }
                     """

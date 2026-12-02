@@ -30,13 +30,15 @@ import ooniprobe.composeapp.generated.resources.Notification_StopTest
 import ooniprobe.composeapp.generated.resources.Res
 import ooniprobe.composeapp.generated.resources.Results_UploadingMissing
 import org.jetbrains.compose.resources.getString
+import org.ooni.engine.models.displayNameSuspended
 import org.ooni.probe.AndroidApplication
 import org.ooni.probe.MainActivity
-import org.ooni.probe.shared.R
 import org.ooni.probe.data.models.RunBackgroundState
 import org.ooni.probe.data.models.RunSpecification
-import org.ooni.probe.di.Dependencies
+import org.ooni.probe.di.CoreDependencies
 import org.ooni.probe.domain.UploadMissingMeasurements
+import org.ooni.probe.shared.R
+import org.ooni.probe.ui.models.color
 import org.ooni.probe.ui.primaryLight
 import kotlin.coroutines.cancellation.CancellationException
 import kotlin.math.roundToInt
@@ -287,7 +289,7 @@ class RunWorker(
 
         fun buildWorkData(spec: RunSpecification): Data {
             val specWithoutInstalledInputs = spec.stripInstalledInputs()
-            val specJson = Dependencies.buildJson().encodeToString(specWithoutInstalledInputs)
+            val specJson = CoreDependencies.buildJson().encodeToString(specWithoutInstalledInputs)
             return workDataOf(DATA_KEY_SPEC to specJson)
         }
     }

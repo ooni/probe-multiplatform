@@ -1,7 +1,8 @@
 package org.ooni.testing
 
-import org.ooni.engine.IosSecureStorage
 import org.ooni.engine.SecureStorage
-import org.ooni.probe.config.OrganizationConfig
 
-internal actual fun createTestSecureStorage(): SecureStorage = IosSecureStorage("${OrganizationConfig.appId}.testing")
+// The Kotlin/Native test binary runs on the simulator without an app host, so it has no keychain:
+// every Keychain call returns errSecNotAvailable (-25291). IosSecureStorage needs an app-hosted
+// (XCTest) run to be tested against the real Keychain.
+internal actual fun createTestSecureStorage(): SecureStorage = InMemorySecureStorage()

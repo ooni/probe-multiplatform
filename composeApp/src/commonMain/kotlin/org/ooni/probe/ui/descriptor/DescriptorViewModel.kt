@@ -27,12 +27,13 @@ import org.ooni.probe.data.models.PlatformAction
 import org.ooni.probe.data.models.ResultListItem
 import org.ooni.probe.data.models.ResultModel
 import org.ooni.probe.data.models.RunSpecification
+import org.ooni.probe.data.models.SelectableItem
 import org.ooni.probe.data.models.SettingsKey
 import org.ooni.probe.data.repositories.PreferenceRepository
 import org.ooni.probe.shared.monitoring.Instrumentation
 import org.ooni.probe.shared.monitoring.reportTransaction
+import org.ooni.probe.ui.models.runLink
 import org.ooni.probe.ui.results.RunListItem
-import org.ooni.probe.ui.shared.SelectableItem
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.seconds
 
@@ -78,7 +79,7 @@ class DescriptorViewModel(
             .flatMapLatest { descriptor ->
                 combine(
                     preferenceRepository.areNetTestsEnabled(
-                        list = descriptor.allTests.map { descriptor to it },
+                        list = descriptor.allTests.map { descriptor.descriptor to it },
                         isAutoRun = true,
                     ),
                     getMaxRuntime(),
@@ -92,7 +93,7 @@ class DescriptorViewModel(
                             tests = descriptor.allTests.map { test ->
                                 SelectableItem(
                                     item = test,
-                                    isSelected = preferences[descriptor to test] == true,
+                                    isSelected = preferences[descriptor.descriptor to test] == true,
                                 )
                             },
                         )
@@ -134,7 +135,7 @@ class DescriptorViewModel(
                 val descriptor = state.value.descriptor ?: return@onEach
                 val allTestsSelected = state.value.tests.all { it.isSelected }
                 preferenceRepository.setAreNetTestsEnabled(
-                    list = descriptor.allTests.map { descriptor to it },
+                    list = descriptor.allTests.map { descriptor.descriptor to it },
                     isAutoRun = true,
                     isEnabled = !allTestsSelected,
                 )
@@ -145,7 +146,7 @@ class DescriptorViewModel(
             .onEach {
                 val descriptor = state.value.descriptor ?: return@onEach
                 preferenceRepository.setAreNetTestsEnabled(
-                    list = listOf(descriptor to it.test),
+                    list = listOf(descriptor.descriptor to it.test),
                     isAutoRun = true,
                     isEnabled = it.isChecked,
                 )
@@ -323,7 +324,7 @@ class DescriptorViewModel(
 
     private fun startTest() {
         val descriptor = state.value.descriptor ?: return
-        startBackgroundRun(RunSpecification.buildForDescriptor(descriptor))
+        startBackgroundRun(RunSpecification.buildForDescriptor(descriptor.descriptor))
         onBack()
     }
 

@@ -21,13 +21,13 @@ import org.ooni.engine.models.TaskOrigin
 import org.ooni.probe.data.models.DescriptorItem
 import org.ooni.probe.data.models.DescriptorType
 import org.ooni.probe.data.models.NetTest
+import org.ooni.probe.ui.shared.ParentSelectableItem
 import org.ooni.probe.data.models.PlatformAction
 import org.ooni.probe.data.models.RunSpecification
+import org.ooni.probe.data.models.SelectableItem
 import org.ooni.probe.data.models.SettingsKey
 import org.ooni.probe.data.models.notExpired
 import org.ooni.probe.data.repositories.PreferenceRepository
-import org.ooni.probe.ui.shared.ParentSelectableItem
-import org.ooni.probe.ui.shared.SelectableItem
 
 class RunViewModel(
     onBack: () -> Unit,
@@ -53,9 +53,9 @@ class RunViewModel(
             allNetTests.value = all
 
             val preferences = preferenceRepository
-                .areNetTestsEnabled(all, isAutoRun = false)
+                .areNetTestsEnabled(all.map { it.first.descriptor to it.second }, isAutoRun = false)
                 .first()
-            selectedTests.value = all.filter { preferences[it] == true }
+            selectedTests.value = all.filter { preferences[it.first.descriptor to it.second] == true }
         }
 
         combine(
@@ -197,7 +197,7 @@ class RunViewModel(
         isEnabled: Boolean,
     ) {
         preferenceRepository.setAreNetTestsEnabled(
-            list = list,
+            list = list.map { it.first.descriptor to it.second },
             isAutoRun = false,
             isEnabled = isEnabled,
         )

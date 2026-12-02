@@ -16,11 +16,11 @@ import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.flow.runningFold
 import kotlinx.coroutines.flow.update
 import org.ooni.probe.config.BatteryOptimization
-import org.ooni.probe.data.models.PreferenceCategoryKey
-import org.ooni.probe.data.models.SettingsCategoryItem
 import org.ooni.probe.data.models.SettingsKey
 import org.ooni.probe.data.repositories.PreferenceRepository
 import org.ooni.probe.ui.dashboard.DashboardViewModel.Event
+import org.ooni.probe.ui.models.PreferenceCategoryKey
+import org.ooni.probe.ui.models.SettingsCategoryItem
 
 class SettingsCategoryViewModel(
     categoryKey: String,

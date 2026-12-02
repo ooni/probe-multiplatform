@@ -50,8 +50,9 @@ import org.ooni.engine.models.SummaryType
 import org.ooni.probe.data.models.ResultListItem
 import org.ooni.probe.data.models.downloadSpeed
 import org.ooni.probe.data.models.uploadSpeed
-import org.ooni.probe.data.models.videoQuality
 import org.ooni.probe.ui.descriptors.TestDescriptorLabel
+import org.ooni.probe.ui.models.unitStringRes
+import org.ooni.probe.ui.models.videoQuality
 import org.ooni.probe.ui.theme.LocalCustomColors
 
 @Composable
@@ -198,7 +199,7 @@ private fun ResultCounts(item: ResultListItem) {
                     text = stringResource(
                         Res.string.twoParam,
                         it.scaledValue,
-                        stringResource(it.unitStringId),
+                        stringResource(it.unitStringRes),
                     ),
                 )
             }
@@ -208,7 +209,7 @@ private fun ResultCounts(item: ResultListItem) {
                     text = stringResource(
                         Res.string.twoParam,
                         it.scaledValue,
-                        stringResource(it.unitStringId),
+                        stringResource(it.unitStringRes),
                     ),
                 )
             }

@@ -11,8 +11,8 @@ import org.ooni.engine.models.Result
 import org.ooni.engine.models.Success
 import org.ooni.passport.models.isOfflineFailure
 import org.ooni.probe.data.models.ArticleModel
-import org.ooni.probe.data.models.ArticlesRefreshState
 import org.ooni.probe.data.models.SettingsKey
+import org.ooni.probe.ui.models.ArticlesRefreshState
 import kotlin.time.Clock
 import kotlin.time.Duration.Companion.days
 import kotlin.time.Duration.Companion.minutes

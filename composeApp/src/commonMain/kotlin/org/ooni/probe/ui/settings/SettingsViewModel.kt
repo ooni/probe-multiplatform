@@ -9,9 +9,9 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.filterIsInstance
 import kotlinx.coroutines.flow.launchIn
 import kotlinx.coroutines.flow.onEach
-import org.ooni.probe.data.models.PreferenceCategoryKey
-import org.ooni.probe.data.models.SettingsCategoryItem
 import org.ooni.probe.shared.LanguageSupport
+import org.ooni.probe.ui.models.PreferenceCategoryKey
+import org.ooni.probe.ui.models.SettingsCategoryItem
 
 open class SettingsViewModel(
     goToSettingsForCategory: (PreferenceCategoryKey) -> Unit,

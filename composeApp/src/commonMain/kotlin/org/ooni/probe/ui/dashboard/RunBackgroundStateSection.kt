@@ -33,8 +33,12 @@ import ooniprobe.composeapp.generated.resources.ic_timer
 import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
 import org.ooni.engine.models.TestType
+import org.ooni.engine.models.displayName
+import org.ooni.engine.models.iconRes
 import org.ooni.probe.data.models.RunBackgroundState
 import org.ooni.probe.domain.UploadMissingMeasurements
+import org.ooni.probe.ui.models.icon
+import org.ooni.probe.ui.models.title
 import org.ooni.probe.ui.shared.format
 import org.ooni.probe.ui.theme.AppTheme
 
@@ -219,16 +223,18 @@ private fun IndeterminateProgressIndicator() {
 }
 
 @Composable
-private fun RunBackgroundState.RunningTests.testName() =
-    if (descriptor?.isWebConnectivityOnly == true) {
+private fun RunBackgroundState.RunningTests.testName(): String? {
+    val descriptor = descriptor
+    return if (descriptor?.isWebConnectivityOnly == true) {
         descriptor.title()
     } else {
         testType?.displayName
     }
+}
 
 @Composable
 private fun RunBackgroundState.RunningTests.testIcon() =
-    (if (descriptor?.isWebConnectivityOnly == true) descriptor.icon else null)
+    descriptor?.let { if (it.isWebConnectivityOnly) it.icon else null }
         ?: testType?.iconRes
 
 @Preview

@@ -20,9 +20,8 @@ import org.ooni.probe.data.models.Descriptor
 import org.ooni.probe.data.models.MeasurementModel
 import org.ooni.probe.data.models.MeasurementsFilter
 import org.ooni.probe.data.models.PlatformAction
-import org.ooni.probe.data.models.PreferenceCategoryKey
 import org.ooni.probe.data.models.ResultModel
-import org.ooni.probe.di.Dependencies
+import org.ooni.probe.di.ComposeDependencies
 import org.ooni.probe.ui.articles.ArticleScreen
 import org.ooni.probe.ui.articles.ArticlesScreen
 import org.ooni.probe.ui.choosewebsites.ChooseWebsitesScreen
@@ -36,17 +35,18 @@ import org.ooni.probe.ui.descriptors.DescriptorsScreen
 import org.ooni.probe.ui.log.LogScreen
 import org.ooni.probe.ui.measurement.MeasurementRawScreen
 import org.ooni.probe.ui.measurement.MeasurementScreen
+import org.ooni.probe.ui.models.PreferenceCategoryKey
 import org.ooni.probe.ui.onboarding.OnboardingScreen
 import org.ooni.probe.ui.result.ResultScreen
 import org.ooni.probe.ui.results.ResultsScreen
 import org.ooni.probe.ui.run.RunScreen
 import org.ooni.probe.ui.running.RunningScreen
 import org.ooni.probe.ui.settings.SettingsScreen
-import org.ooni.probe.ui.settings.credentials.AnonymousCredentialsScreen
-import org.ooni.probe.ui.settings.language.LanguageScreen
 import org.ooni.probe.ui.settings.about.AboutScreen
 import org.ooni.probe.ui.settings.category.SettingsCategoryScreen
+import org.ooni.probe.ui.settings.credentials.AnonymousCredentialsScreen
 import org.ooni.probe.ui.settings.donate.DonateScreen
+import org.ooni.probe.ui.settings.language.LanguageScreen
 import org.ooni.probe.ui.settings.proxy.AddProxyScreen
 import org.ooni.probe.ui.settings.proxy.ProxyScreen
 import org.ooni.probe.ui.settings.share.ShareAppScreen
@@ -59,7 +59,7 @@ private val START_SCREEN = Screen.Dashboard
 @Composable
 fun Navigation(
     navController: NavHostController,
-    dependencies: Dependencies,
+    dependencies: ComposeDependencies,
     startDestination: Screen = START_SCREEN,
 ) {
     NavHost(

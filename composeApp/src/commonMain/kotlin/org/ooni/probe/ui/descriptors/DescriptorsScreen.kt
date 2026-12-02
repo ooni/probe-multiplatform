@@ -63,6 +63,9 @@ import org.ooni.probe.data.models.DescriptorType
 import org.ooni.probe.data.models.DescriptorUpdateOperationState
 import org.ooni.probe.ui.descriptors.DescriptorsViewModel.DescriptorSection
 import org.ooni.probe.ui.descriptors.DescriptorsViewModel.Event
+import org.ooni.probe.ui.models.shortDescription
+import org.ooni.probe.ui.models.title
+import org.ooni.probe.ui.models.titleRes
 import org.ooni.probe.ui.shared.ColorDefaults
 import org.ooni.probe.ui.shared.NavigationBackButton
 import org.ooni.probe.ui.shared.TopBar
@@ -280,7 +283,7 @@ private fun TestDescriptorSectionTitle(
                     isCollapsed -> Res.string.Common_Expand
                     else -> Res.string.Common_Collapse
                 },
-            ) + " " + stringResource(type.title),
+            ) + " " + stringResource(type.titleRes),
             modifier = Modifier
                 .padding(horizontal = 8.dp)
                 .size(20.dp),

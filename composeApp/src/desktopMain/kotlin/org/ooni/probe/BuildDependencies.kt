@@ -18,6 +18,8 @@ import org.ooni.engine.createDesktopSecureStorage
 import org.ooni.probe.config.DesktopOrganizationConfig
 import org.ooni.engine.DesktopOonimkallBridge
 import org.ooni.passport.DesktopPassportBridge
+import org.ooni.passport.passportUserAgent
+import org.ooni.probe.config.OrganizationConfig
 import org.ooni.probe.background.BackgroundWorkManager
 import org.ooni.probe.config.BatteryOptimization
 import org.ooni.probe.config.DesktopLegacyDirectoryManager
@@ -28,7 +30,7 @@ import org.ooni.probe.config.ProxyConfig
 import org.ooni.probe.data.buildDatabaseDriver
 import org.ooni.probe.data.models.BatteryState
 import org.ooni.probe.data.models.PlatformAction
-import org.ooni.probe.di.Dependencies
+import org.ooni.probe.di.ComposeDependencies
 import org.ooni.probe.shared.DesktopOS
 import org.ooni.probe.shared.Distribution
 import org.ooni.probe.shared.LanguageSupport
@@ -90,7 +92,7 @@ private val backgroundWorkManager: BackgroundWorkManager = BackgroundWorkManager
 val dependencies = buildDependencies(backgroundWorkManager = backgroundWorkManager)
 
 /**
- * Builds the [Dependencies] graph for the desktop app. Defaults match the production flavor; callers
+ * Builds the [ComposeDependencies] graph for the desktop app. Defaults match the production flavor; callers
  * (e.g. UI/screenshot tests) override only the pieces that need to differ.
  */
 internal fun buildDependencies(
@@ -109,11 +111,13 @@ internal fun buildDependencies(
     legacyDirectoryManager: LegacyDirectoryManager = DesktopLegacyDirectoryManager(platform.os),
     flavorConfig: FlavorConfigInterface = DesktopFlavorConfig(),
     setRunAtStartup: suspend (Boolean) -> Unit = ::setRunAtStartup,
-): Dependencies =
-    Dependencies(
+): ComposeDependencies =
+    ComposeDependencies(
         platformInfo = platformInfo,
         oonimkallBridge = oonimkallBridge,
-        passportBridge = DesktopPassportBridge(platformInfo.platform),
+        passportBridge = DesktopPassportBridge(
+            passportUserAgent(platformInfo.platform, OrganizationConfig.baseSoftwareName),
+        ),
         baseFileDir = dataDir,
         cacheDir = cacheDir,
         databaseDriverFactory = { buildDatabaseDriver(dataDir) },

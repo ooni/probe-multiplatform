@@ -45,10 +45,10 @@ import org.jetbrains.compose.resources.DrawableResource
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
-import org.ooni.probe.data.models.PreferenceItemType
-import org.ooni.probe.data.models.SettingsCategoryItem
-import org.ooni.probe.data.models.SettingsItem
 import org.ooni.probe.data.models.SettingsKey
+import org.ooni.probe.ui.models.PreferenceItemType
+import org.ooni.probe.ui.models.SettingsCategoryItem
+import org.ooni.probe.ui.models.SettingsItem
 import org.ooni.probe.ui.shared.IgnoreBatteryOptimizationDialog
 import org.ooni.probe.ui.shared.NavigationBackButton
 import org.ooni.probe.ui.shared.TopBar

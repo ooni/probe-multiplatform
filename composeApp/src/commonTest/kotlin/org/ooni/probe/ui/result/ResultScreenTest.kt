@@ -11,9 +11,11 @@ import ooniprobe.composeapp.generated.resources.Res
 import ooniprobe.composeapp.generated.resources.Snackbar_ResultsSomeNotUploaded_Text
 import org.jetbrains.compose.resources.getString
 import org.ooni.engine.models.TestType
+import org.ooni.engine.models.labelRes
 import org.ooni.probe.data.models.MeasurementModel
 import org.ooni.probe.data.models.NetTest
 import org.ooni.probe.data.models.ResultItem
+import org.ooni.probe.ui.models.title
 import org.ooni.testing.factories.DescriptorFactory
 import org.ooni.testing.factories.MeasurementModelFactory
 import org.ooni.testing.factories.ResultModelFactory

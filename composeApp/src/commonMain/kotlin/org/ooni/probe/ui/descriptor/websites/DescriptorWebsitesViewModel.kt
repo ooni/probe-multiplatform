@@ -13,6 +13,8 @@ import kotlinx.coroutines.flow.onEach
 import org.ooni.engine.models.TestType
 import org.ooni.probe.data.models.Descriptor
 import org.ooni.probe.data.models.DescriptorItem
+import org.ooni.probe.ui.models.color
+import org.ooni.probe.ui.models.title
 
 class DescriptorWebsitesViewModel(
     descriptorId: Descriptor.Id,

@@ -8,11 +8,12 @@ import kotlinx.coroutines.test.runTest
 import kotlinx.datetime.LocalDate
 import ooniprobe.composeapp.generated.resources.Modal_Delete
 import ooniprobe.composeapp.generated.resources.Res
-import ooniprobe.composeapp.generated.resources.TestResults_Overview_NoTestsHaveBeenRun
 import ooniprobe.composeapp.generated.resources.Snackbar_ResultsSomeNotUploaded_Text
+import ooniprobe.composeapp.generated.resources.TestResults_Overview_NoTestsHaveBeenRun
 import org.jetbrains.compose.resources.getString
 import org.ooni.probe.data.models.MeasurementCounts
 import org.ooni.probe.data.models.ResultListItem
+import org.ooni.probe.ui.models.title
 import org.ooni.testing.factories.DescriptorFactory
 import org.ooni.testing.factories.NetworkModelFactory
 import org.ooni.testing.factories.ResultModelFactory

@@ -41,6 +41,24 @@ Multiplatform (Android, iOS and Desktop) version of the Probe app.
   the `ooni`/`dw` organizations, the desktop distribution channels, and the
   Apple App Store-specific restrictions.
 
+* `probeCore` is a UI-free Kotlin Multiplatform library holding the engine, passport, storage, and
+  run/upload orchestration shared by the apps. It carries no Compose/UI/navigation dependencies, so
+  non-Compose front-ends can reuse it. Its `CoreDependencies` wires the core graph; `composeApp`'s
+  `ComposeDependencies` extends it with the app-only use cases and the view models.
+
+  Where a use case goes:
+  - `probeCore`: no Compose, resources, navigation or UI types, and useful to a headless host:
+    running and submitting measurements, credentials, check-in, autorun, results, descriptors,
+    preferences, proxy, GeoIP.
+  - `composeApp`: depends on Compose/resources/UI types, or is an app-only feature: settings and
+    stats screens, articles and findings, app review, run at startup, support email and log
+    sharing, VPN warning, storage usage.
+
+  UI presentation helpers on core models (titles, icons, colors, string resources) live in
+  `composeApp` under `org.ooni.probe.ui.models`.
+
+* `androidApp` and `desktopApp` are the Android and desktop application shells around `composeApp`.
+
 * `iosApp` contains the iOS application configuration and the engine integration written in Swift
 
 * `.github` contains the Continuous Integration configuration for Github
@@ -105,6 +123,27 @@ Common tests (tests inside `commonTest`) only run on the iOS Simulator.
 Choosing the option `android (local)` won't work. This is a current
 [issue](https://www.jetbrains.com/help/kotlin-multiplatform-dev/compose-test.html#f03e048) with
 the official testing library.
+
+The UI-free `probeCore` tests and the `composeApp` tests run on the JVM without a device or
+simulator:
+
+```
+./gradlew :probeCore:desktopTest :composeApp:desktopTest
+```
+
+Test fixtures shared by both modules (in-memory database and DataStore, a fake engine bridge) live
+in `probeCore/src/{common,desktop,ios}TestFixtures`. Both modules add those folders to their test
+source sets with `kotlin.srcDir(...)`, so a fixture is written once and compiled into each module's
+tests.
+
+The model factories live in `probeCore/src/commonTestFactories`. `probeCore` compiles them into its
+tests; `composeApp` compiles them into its main code, because the apps use them (through
+`DatabaseHelper`) to seed data for the store screenshots.
+
+The Kotlin Multiplatform library modules share their opt-ins (`sharedOptIns`), test task setup
+(`configureTestTasks()`) and per-OS desktop native libraries (`desktopNativeLibrary(...)`) through
+helpers in `buildSrc/src/main/kotlin/BuildUtils.kt`, and their dependencies through version
+catalog bundles.
 
 ## Translations
 
