@@ -1,7 +1,5 @@
 package org.ooni.probe.ui.descriptors
 
-import org.ooni.probe.data.models.shortDescription
-
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Column
@@ -24,6 +22,7 @@ import ooniprobe.composeapp.generated.resources.ic_chevron_right
 import org.jetbrains.compose.resources.painterResource
 import org.ooni.probe.data.models.DescriptorItem
 import org.ooni.probe.data.models.UpdateStatus
+import org.ooni.probe.ui.models.shortDescription
 import org.ooni.probe.ui.shared.DISABLED_ALPHA
 import org.ooni.probe.ui.shared.ExpiredChip
 import org.ooni.probe.ui.shared.UpdatesChip

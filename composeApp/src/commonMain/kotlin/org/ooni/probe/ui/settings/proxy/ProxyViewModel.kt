@@ -11,8 +11,8 @@ import kotlinx.coroutines.flow.launchIn
 import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.flow.update
 import org.ooni.probe.data.models.ProxyOption
+import org.ooni.probe.data.models.SelectableItem
 import org.ooni.probe.domain.proxy.TestProxy
-import org.ooni.probe.ui.shared.SelectableItem
 
 class ProxyViewModel(
     onBack: () -> Unit,

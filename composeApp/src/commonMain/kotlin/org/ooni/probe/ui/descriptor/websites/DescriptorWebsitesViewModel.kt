@@ -1,8 +1,5 @@
 package org.ooni.probe.ui.descriptor.websites
 
-import org.ooni.probe.data.models.color
-import org.ooni.probe.data.models.title
-
 import androidx.compose.ui.graphics.Color
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
@@ -16,6 +13,8 @@ import kotlinx.coroutines.flow.onEach
 import org.ooni.engine.models.TestType
 import org.ooni.probe.data.models.Descriptor
 import org.ooni.probe.data.models.DescriptorItem
+import org.ooni.probe.ui.models.color
+import org.ooni.probe.ui.models.title
 
 class DescriptorWebsitesViewModel(
     descriptorId: Descriptor.Id,

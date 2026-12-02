@@ -1,5 +1,5 @@
-package org.ooni.probe.data.models
-
+package org.ooni.probe.ui.models
+import org.ooni.probe.data.models.DescriptorType
 import ooniprobe.composeapp.generated.resources.Dashboard_RunV2_Ooni_Title
 import ooniprobe.composeapp.generated.resources.Dashboard_RunV2_Title
 import ooniprobe.composeapp.generated.resources.Res

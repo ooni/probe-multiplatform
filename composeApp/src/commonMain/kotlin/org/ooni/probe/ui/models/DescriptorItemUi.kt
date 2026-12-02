@@ -1,5 +1,8 @@
-package org.ooni.probe.data.models
-
+package org.ooni.probe.ui.models
+import org.ooni.probe.data.models.Animation
+import org.ooni.probe.data.models.Descriptor
+import org.ooni.probe.data.models.DescriptorItem
+import org.ooni.probe.data.models.OoniTest
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.Color
 import kotlinx.datetime.LocalDateTime

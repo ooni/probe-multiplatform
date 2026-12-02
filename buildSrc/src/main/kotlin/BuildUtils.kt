@@ -1,4 +1,8 @@
 import org.gradle.api.Project
+import org.gradle.api.artifacts.MinimalExternalModuleDependency
+import org.gradle.api.artifacts.VersionCatalogsExtension
+import org.gradle.api.provider.Provider
+import org.gradle.api.tasks.testing.Test
 import org.gradle.internal.os.OperatingSystem
 import java.io.File
 import java.util.Properties
@@ -264,6 +268,59 @@ fun copyRecursive(
                     )
                 }
             }
+        }
+    }
+}
+
+/**
+ * The per-OS desktop artifact of a native library from the version catalog: `<prefix>-macos`,
+ * `<prefix>-windows` or `<prefix>-linux` for the OS running the build (e.g. `oonimkall-desktop`,
+ * `passport`).
+ */
+fun Project.desktopNativeLibrary(prefix: String): Provider<MinimalExternalModuleDependency> {
+    val os = OperatingSystem.current()
+    val suffix = when {
+        os.isMacOsX -> "macos"
+        os.isWindows -> "windows"
+        os.isLinux -> "linux"
+        else -> error("Unsupported OS for $prefix desktop: $os")
+    }
+    return extensions
+        .getByType(VersionCatalogsExtension::class.java)
+        .named("libs")
+        .findLibrary("$prefix-$suffix")
+        .get()
+}
+
+/**
+ * Opt-ins shared by every source set of the Kotlin Multiplatform modules (`:probeCore`,
+ * `:probeCoreTesting`, `:composeApp`). Use as
+ * `sourceSets.all { languageSettings { sharedOptIns.forEach(::optIn) } }`.
+ */
+val sharedOptIns: List<String> = listOf(
+    "kotlin.ExperimentalStdlibApi",
+    "kotlin.io.encoding.ExperimentalEncodingApi",
+    "kotlin.time.ExperimentalTime",
+    "kotlin.uuid.ExperimentalUuidApi",
+    "kotlinx.cinterop.ExperimentalForeignApi",
+    "kotlinx.coroutines.DelicateCoroutinesApi",
+    "kotlinx.coroutines.ExperimentalCoroutinesApi",
+    "kotlinx.coroutines.FlowPreview",
+)
+
+/**
+ * Test task setup shared by the Kotlin Multiplatform modules: only `*Test` classes run, so
+ * commonTest/desktopTest helpers (factories, file-facade `*Kt` classes, `$Companion`) are not
+ * reported by JUnit as InvalidTestClassError, and test stdout is printed.
+ */
+fun Project.configureTestTasks() {
+    tasks.withType(Test::class.java).configureEach {
+        filter {
+            includeTestsMatching("*Test")
+            isFailOnNoMatchingTests = false
+        }
+        testLogging {
+            showStandardStreams = true
         }
     }
 }

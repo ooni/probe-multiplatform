@@ -1,4 +1,4 @@
-package org.ooni.probe.data.models
+package org.ooni.probe.ui.models
 
 /**
  * Shared state of the article refresh, so the dashboard and the articles screen can tell

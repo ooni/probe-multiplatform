@@ -10,6 +10,7 @@ import org.ooni.probe.domain.results.DeleteOldResults
 class BootstrapPreferences(
     private val preferencesRepository: PreferenceRepository,
     private val getLatestTestDescriptors: () -> Flow<List<DescriptorItem>>,
+    private val organizationPreferenceDefaults: List<Pair<SettingsKey, Any>> = emptyList(),
 ) {
     suspend operator fun invoke() {
         if (preferencesRepository.getValueByKey(SettingsKey.FIRST_RUN).first() != null) return
@@ -36,7 +37,7 @@ class BootstrapPreferences(
                     DeleteOldResults.DELETE_OLD_RESULTS_THRESHOLD_DEFAULT_IN_MONTHS,
                 SettingsKey.TESTS_MOVED_NOTICE to true,
             ) +
-                organizationPreferenceDefaults(),
+                organizationPreferenceDefaults,
         )
     }
 

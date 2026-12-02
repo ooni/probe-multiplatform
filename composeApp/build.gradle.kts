@@ -1,5 +1,3 @@
-import org.gradle.internal.os.OperatingSystem
-import org.jetbrains.kotlin.gradle.ExperimentalKotlinGradlePluginApi
 import org.jetbrains.kotlin.gradle.dsl.JvmTarget
 
 plugins {
@@ -22,15 +20,8 @@ val organization: String? by project
 
 val config = Organization.fromKey(organization).config
 
-// App version, single source of truth in the version catalog. Shared by the
-// androidApp module (Android versionName/versionCode) and the desktop
-// distribution below, which previously read android.defaultConfig.* — no
-// longer available here now that the android {} block lives in :androidApp.
 val appVersionName = libs.versions.app.versionName
     .get()
-val appVersionCode = libs.versions.app.versionCode
-    .get()
-    .toInt()
 
 // Active desktop distribution channel (resolved from -PdesktopDistribution).
 // Drives whether JavaFX is on the classpath and which OoniWebView actual is
@@ -57,18 +48,13 @@ kotlin {
         minSdk = libs.versions.android.minSdk
             .get()
             .toInt()
-
+        compilerOptions.jvmTarget.set(JvmTarget.JVM_25)
         // Launcher icons, notification_icon and provider_paths live in
         // commonMain/res (and per-org res copied there by the branding task);
         // merge them into the library's Android resources so the :androidApp
         // manifest can reference them.
         androidResources {
             enable = true
-        }
-
-        @OptIn(ExperimentalKotlinGradlePluginApi::class)
-        compilerOptions {
-            jvmTarget.set(JvmTarget.JVM_25)
         }
 
         // No Android host/device tests here: the Android entry points and the
@@ -79,11 +65,13 @@ kotlin {
 
     // iosX64 is no longer supported by Compose Multiplatform
     // https://github.com/JetBrains/compose-multiplatform/pull/5514
-    // iosX64()
     iosArm64()
     iosSimulatorArm64()
-
     jvm("desktop")
+
+    compilerOptions {
+        freeCompilerArgs.add("-Xexpect-actual-classes")
+    }
 
     cocoapods {
         ios.deploymentTarget = "15.0"
@@ -146,9 +134,8 @@ kotlin {
                 implementation(libs.compose.ui)
                 implementation(libs.compose.components)
                 implementation(libs.compose.ui.tooling.preview)
-                implementation(libs.bundles.kotlin)
                 implementation(libs.bundles.ui)
-                implementation(libs.bundles.tooling)
+                implementation(libs.bundles.ui.tooling)
 
                 if (!isFdroidTaskRequested()) {
                     kotlin.srcDir("src/commonFullMain/kotlin")
@@ -181,28 +168,6 @@ kotlin {
             dependencies {
                 implementation(compose.desktop.currentOs)
                 implementation(libs.bundles.desktop)
-                implementation(
-                    // Desktop oonimkall is a per-OS artifact (version carries the OS).
-                    OperatingSystem.current().let { os ->
-                        when {
-                            os.isMacOsX -> libs.oonimkall.desktop.macos
-                            os.isWindows -> libs.oonimkall.desktop.windows
-                            os.isLinux -> libs.oonimkall.desktop.linux
-                            else -> error("Unsupported OS for oonimkall desktop: $os")
-                        }
-                    },
-                )
-                implementation(
-                    // Desktop passport is a per-OS artifact (module name carries the OS).
-                    OperatingSystem.current().let { os ->
-                        when {
-                            os.isMacOsX -> libs.passport.macos
-                            os.isWindows -> libs.passport.windows
-                            os.isLinux -> libs.passport.linux
-                            else -> error("Unsupported OS for passport desktop: $os")
-                        }
-                    },
-                )
 
                 if (dist.bundlesJavaFx) {
                     // The embedded WebView actual needs JavaFX. As JavaFX has
@@ -224,21 +189,13 @@ kotlin {
             // actuals (in-memory DB / DataStore / SecureStorage); these need the
             // JVM SQLDelight + DataStore drivers on the test classpath.
             dependencies {
-                implementation(libs.androidx.datastore.preferences.core)
-                implementation(libs.androidx.datastore.core.okio)
+                implementation(libs.sqldelight.jvm)
                 implementation(libs.kotlinx.coroutines.test)
             }
         }
         all {
             languageSettings {
-                optIn("kotlin.ExperimentalStdlibApi")
-                optIn("kotlin.io.encoding.ExperimentalEncodingApi")
-                optIn("kotlin.time.ExperimentalTime")
-                optIn("kotlin.uuid.ExperimentalUuidApi")
-                optIn("kotlinx.cinterop.ExperimentalForeignApi")
-                optIn("kotlinx.coroutines.DelicateCoroutinesApi")
-                optIn("kotlinx.coroutines.ExperimentalCoroutinesApi")
-                optIn("kotlinx.coroutines.FlowPreview")
+                sharedOptIns.forEach(::optIn)
                 optIn("org.jetbrains.compose.resources.ExperimentalResourceApi")
                 optIn("androidx.compose.foundation.ExperimentalFoundationApi")
                 optIn("androidx.compose.material3.ExperimentalMaterial3Api")
@@ -248,33 +205,9 @@ kotlin {
             }
         }
     }
-
-    compilerOptions {
-        // Common compiler options applied to all Kotlin source sets
-        freeCompilerArgs.add("-Xexpect-actual-classes")
-    }
 }
 
-if (dist.bundlesJavaFx) {
-    configure<org.openjfx.gradle.JavaFXOptions> {
-        version = javaFxVersion
-        modules = javaFxParts.map { "javafx.$it" }
-    }
-}
-
-tasks.withType<Test>().configureEach {
-    filter {
-        // Only treat *Test classes as tests; skip commonTest/desktopTest helpers
-        // (factories, Kotlin file-facade *Kt classes, $Companion, etc.) which JUnit 4's
-        // class-file scanner would otherwise try to run and report as InvalidTestClassError.
-        includeTestsMatching("*Test")
-        isFailOnNoMatchingTests = false
-    }
-    testLogging {
-        // Surface test stdout (e.g. the CountNotViewedBenchmarkTest timing table) on the console.
-        showStandardStreams = true
-    }
-}
+configureTestTasks()
 
 // The KMP library Android variant only reads src/androidMain/res by default.
 // The launcher icons / notification_icon land in src/commonMain/res (copied
@@ -283,6 +216,13 @@ tasks.withType<Test>().configureEach {
 androidComponents {
     onVariants { variant ->
         variant.sources.res?.addStaticSourceDirectory("src/commonMain/res")
+    }
+}
+
+if (dist.bundlesJavaFx) {
+    configure<org.openjfx.gradle.JavaFXOptions> {
+        version = javaFxVersion
+        modules = javaFxParts.map { "javafx.$it" }
     }
 }
 

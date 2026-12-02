@@ -1,8 +1,5 @@
 package org.ooni.probe.ui.descriptors
 
-import org.ooni.probe.data.models.shortDescription
-import org.ooni.probe.data.models.title
-
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
@@ -64,9 +61,11 @@ import org.ooni.probe.data.models.Descriptor
 import org.ooni.probe.data.models.DescriptorItem
 import org.ooni.probe.data.models.DescriptorType
 import org.ooni.probe.data.models.DescriptorUpdateOperationState
-import org.ooni.probe.data.models.titleRes
 import org.ooni.probe.ui.descriptors.DescriptorsViewModel.DescriptorSection
 import org.ooni.probe.ui.descriptors.DescriptorsViewModel.Event
+import org.ooni.probe.ui.models.shortDescription
+import org.ooni.probe.ui.models.title
+import org.ooni.probe.ui.models.titleRes
 import org.ooni.probe.ui.shared.ColorDefaults
 import org.ooni.probe.ui.shared.NavigationBackButton
 import org.ooni.probe.ui.shared.TopBar

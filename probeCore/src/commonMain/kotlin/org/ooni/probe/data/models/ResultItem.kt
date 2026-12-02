@@ -1,5 +1,4 @@
 package org.ooni.probe.data.models
-
 import kotlin.time.Duration.Companion.seconds
 
 data class ResultCount(

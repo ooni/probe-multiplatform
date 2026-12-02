@@ -1,5 +1,5 @@
-package org.ooni.probe.data.models
-
+package org.ooni.probe.ui.models
+import org.ooni.probe.data.models.ScaledValue
 import ooniprobe.composeapp.generated.resources.Res
 import ooniprobe.composeapp.generated.resources.TestResults_Gbps
 import ooniprobe.composeapp.generated.resources.TestResults_Kbps

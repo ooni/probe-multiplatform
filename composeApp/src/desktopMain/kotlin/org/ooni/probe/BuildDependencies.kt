@@ -18,6 +18,8 @@ import org.ooni.engine.createDesktopSecureStorage
 import org.ooni.probe.config.DesktopOrganizationConfig
 import org.ooni.engine.DesktopOonimkallBridge
 import org.ooni.passport.DesktopPassportBridge
+import org.ooni.passport.passportUserAgent
+import org.ooni.probe.config.OrganizationConfig
 import org.ooni.probe.background.BackgroundWorkManager
 import org.ooni.probe.config.BatteryOptimization
 import org.ooni.probe.config.DesktopLegacyDirectoryManager
@@ -113,7 +115,9 @@ internal fun buildDependencies(
     ComposeDependencies(
         platformInfo = platformInfo,
         oonimkallBridge = oonimkallBridge,
-        passportBridge = DesktopPassportBridge(platformInfo.platform),
+        passportBridge = DesktopPassportBridge(
+            passportUserAgent(platformInfo.platform, OrganizationConfig.baseSoftwareName),
+        ),
         baseFileDir = dataDir,
         cacheDir = cacheDir,
         databaseDriverFactory = { buildDatabaseDriver(dataDir) },

@@ -1,8 +1,5 @@
 package org.ooni.probe.ui.result
 
-import org.ooni.probe.data.models.color
-import org.ooni.probe.data.models.title
-
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -52,7 +49,6 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.launch
-import org.ooni.probe.data.models.unitStringRes
 import ooniprobe.composeapp.generated.resources.Common_Next
 import ooniprobe.composeapp.generated.resources.Common_Previous
 import ooniprobe.composeapp.generated.resources.Modal_Cancel
@@ -98,8 +94,11 @@ import org.ooni.probe.data.models.ResultItem
 import org.ooni.probe.data.models.downloadSpeed
 import org.ooni.probe.data.models.ping
 import org.ooni.probe.data.models.uploadSpeed
-import org.ooni.probe.data.models.videoQuality
 import org.ooni.probe.shared.formatDataUsageFromKb
+import org.ooni.probe.ui.models.color
+import org.ooni.probe.ui.models.title
+import org.ooni.probe.ui.models.unitStringRes
+import org.ooni.probe.ui.models.videoQuality
 import org.ooni.probe.ui.result.ResultViewModel.MeasurementGroupItem.Group
 import org.ooni.probe.ui.result.ResultViewModel.MeasurementGroupItem.Single
 import org.ooni.probe.ui.results.UploadResults
@@ -625,7 +624,7 @@ private fun SummaryNetwork(item: ResultItem) {
             Text(
                 item.network?.let { network ->
                     val asn = when {
-                        !item.network.isValid() -> stringResource(Res.string.TestResults_NotAvailable)
+                        !network.isValid() -> stringResource(Res.string.TestResults_NotAvailable)
                         else -> network.asn.orEmpty()
                     }
                     """

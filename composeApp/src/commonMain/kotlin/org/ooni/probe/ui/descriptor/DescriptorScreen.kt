@@ -1,13 +1,5 @@
 package org.ooni.probe.ui.descriptor
 
-import org.ooni.probe.data.models.color
-import org.ooni.probe.data.models.dataUsage
-import org.ooni.probe.data.models.description
-import org.ooni.probe.data.models.icon
-import org.ooni.probe.data.models.metadata
-import org.ooni.probe.data.models.runLink
-import org.ooni.probe.data.models.title
-
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -59,8 +51,8 @@ import ooniprobe.composeapp.generated.resources.Dashboard_Overview_ChooseWebsite
 import ooniprobe.composeapp.generated.resources.Dashboard_Overview_Estimated
 import ooniprobe.composeapp.generated.resources.Dashboard_Runv2_Overview_ReviewUpdates
 import ooniprobe.composeapp.generated.resources.Dashboard_Runv2_Websites_SeeAll
-import ooniprobe.composeapp.generated.resources.Descriptor_LastTestResult
 import ooniprobe.composeapp.generated.resources.DescriptorUpdate_CheckUpdates
+import ooniprobe.composeapp.generated.resources.Descriptor_LastTestResult
 import ooniprobe.composeapp.generated.resources.OONIRun_Run
 import ooniprobe.composeapp.generated.resources.Res
 import ooniprobe.composeapp.generated.resources.ic_refresh
@@ -78,7 +70,15 @@ import org.ooni.probe.config.TestDisplayMode
 import org.ooni.probe.data.models.DescriptorItem
 import org.ooni.probe.data.models.NetTest
 import org.ooni.probe.data.models.OoniTest
+import org.ooni.probe.data.models.SelectableItem
 import org.ooni.probe.data.models.UpdateStatus
+import org.ooni.probe.ui.models.color
+import org.ooni.probe.ui.models.dataUsage
+import org.ooni.probe.ui.models.description
+import org.ooni.probe.ui.models.icon
+import org.ooni.probe.ui.models.metadata
+import org.ooni.probe.ui.models.runLink
+import org.ooni.probe.ui.models.title
 import org.ooni.probe.ui.results.ResultCell
 import org.ooni.probe.ui.results.RunCell
 import org.ooni.probe.ui.shared.DisableVpnInstructionsDialog
@@ -86,7 +86,6 @@ import org.ooni.probe.ui.shared.ExpiredChip
 import org.ooni.probe.ui.shared.LocalClipboardActions
 import org.ooni.probe.ui.shared.MarkdownViewer
 import org.ooni.probe.ui.shared.NavigationBackButton
-import org.ooni.probe.ui.shared.SelectableItem
 import org.ooni.probe.ui.shared.TopBar
 import org.ooni.probe.ui.shared.UpdateProgressStatus
 import org.ooni.probe.ui.shared.VpnWarningDialog

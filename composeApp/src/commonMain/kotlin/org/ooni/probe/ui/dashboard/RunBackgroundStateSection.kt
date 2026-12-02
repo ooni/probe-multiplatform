@@ -1,8 +1,5 @@
 package org.ooni.probe.ui.dashboard
 
-import org.ooni.probe.data.models.icon
-import org.ooni.probe.data.models.title
-
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -40,6 +37,8 @@ import org.ooni.engine.models.displayName
 import org.ooni.engine.models.iconRes
 import org.ooni.probe.data.models.RunBackgroundState
 import org.ooni.probe.domain.UploadMissingMeasurements
+import org.ooni.probe.ui.models.icon
+import org.ooni.probe.ui.models.title
 import org.ooni.probe.ui.shared.format
 import org.ooni.probe.ui.theme.AppTheme
 

@@ -2,7 +2,7 @@ package org.ooni.probe.domain.articles
 
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
-import org.ooni.probe.data.models.ArticlesRefreshState
+import org.ooni.probe.ui.models.ArticlesRefreshState
 
 /** Mirrors `DescriptorUpdateStateManager`: one process-wide holder observed by the UI. */
 class ArticlesRefreshStateManager {

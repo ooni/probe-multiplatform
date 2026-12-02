@@ -1,9 +1,8 @@
-package org.ooni.probe.data.models
+package org.ooni.probe.ui.models
 
 import androidx.compose.ui.text.intl.Locale
 import org.ooni.probe.config.OrganizationConfig
-
-typealias LocalizationString = Map<String, String>
+import org.ooni.probe.data.models.LocalizationString
 
 /*
  Lookup order:

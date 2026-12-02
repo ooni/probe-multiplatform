@@ -1,10 +1,5 @@
 package org.ooni.probe.ui.running
 
-import org.ooni.probe.data.models.animation
-import org.ooni.probe.data.models.color
-import org.ooni.probe.data.models.icon
-import org.ooni.probe.data.models.title
-
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.WindowInsets
@@ -50,6 +45,10 @@ import org.jetbrains.compose.resources.stringResource
 import org.ooni.engine.models.displayName
 import org.ooni.probe.data.models.Animation
 import org.ooni.probe.data.models.RunBackgroundState
+import org.ooni.probe.ui.models.animation
+import org.ooni.probe.ui.models.color
+import org.ooni.probe.ui.models.icon
+import org.ooni.probe.ui.models.title
 import org.ooni.probe.ui.shared.LottieAnimation
 import org.ooni.probe.ui.shared.NavigationBackButton
 import org.ooni.probe.ui.shared.TestRunErrorMessages

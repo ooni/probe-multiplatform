@@ -21,13 +21,13 @@ import org.ooni.engine.models.TaskOrigin
 import org.ooni.probe.data.models.DescriptorItem
 import org.ooni.probe.data.models.DescriptorType
 import org.ooni.probe.data.models.NetTest
+import org.ooni.probe.ui.shared.ParentSelectableItem
 import org.ooni.probe.data.models.PlatformAction
 import org.ooni.probe.data.models.RunSpecification
+import org.ooni.probe.data.models.SelectableItem
 import org.ooni.probe.data.models.SettingsKey
 import org.ooni.probe.data.models.notExpired
 import org.ooni.probe.data.repositories.PreferenceRepository
-import org.ooni.probe.ui.shared.ParentSelectableItem
-import org.ooni.probe.ui.shared.SelectableItem
 
 class RunViewModel(
     onBack: () -> Unit,

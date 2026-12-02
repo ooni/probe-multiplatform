@@ -8,8 +8,8 @@ import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.map
 import org.ooni.probe.config.ProxyConfig
 import org.ooni.probe.data.models.ProxyOption
+import org.ooni.probe.data.models.SelectableItem
 import org.ooni.probe.data.models.SettingsKey
-import org.ooni.probe.ui.shared.SelectableItem
 
 class ProxyManager(
     private val getPreference: (SettingsKey) -> Flow<Any?>,

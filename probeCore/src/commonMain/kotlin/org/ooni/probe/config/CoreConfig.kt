@@ -1,5 +1,7 @@
 package org.ooni.probe.config
 
+import org.ooni.probe.data.models.SettingsKey
+
 /**
  * Non-UI configuration values probeCore's engine/domain layer needs, supplied by the hosting app.
  *
@@ -10,7 +12,11 @@ package org.ooni.probe.config
 data class CoreConfig(
     val baseSoftwareName: String,
     val ooniApiBaseUrl: String,
+    /** Used when submitting a measurement to [ooniApiBaseUrl] fails. */
+    val ooniApiFallbackUrl: String = ooniApiBaseUrl,
     val passportVersion: String,
+    /** Organization-specific preference values written on first run, after the common defaults. */
+    val preferenceDefaults: List<Pair<SettingsKey, Any>> = emptyList(),
     /**
      * Overrides the platform-derived engine suffix in the reported software name
      * (`<baseSoftwareName>-<engineName>`). `null` keeps the host platform's name

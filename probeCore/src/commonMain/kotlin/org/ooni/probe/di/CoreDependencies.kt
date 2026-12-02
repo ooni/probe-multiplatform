@@ -24,13 +24,10 @@ import org.ooni.passport.PassportGet
 import org.ooni.passport.PassportHttpClient
 import org.ooni.passport.PassportTimeouts
 import org.ooni.probe.Database
-import org.ooni.probe.SharedBuildConfig
 import org.ooni.probe.background.RunBackgroundTask
 import org.ooni.probe.config.CoreConfig
-import org.ooni.probe.config.FlavorConfigInterface
-import org.ooni.probe.config.LegacyDirectoryManager
-import org.ooni.probe.config.OrganizationConfig
 import org.ooni.probe.config.ProxyConfig
+import org.ooni.probe.core.DescriptorAssetProvider
 import org.ooni.probe.data.disk.AppendFile
 import org.ooni.probe.data.disk.AppendFileOkio
 import org.ooni.probe.data.disk.DeleteFiles
@@ -39,11 +36,8 @@ import org.ooni.probe.data.disk.ReadFile
 import org.ooni.probe.data.disk.ReadFileOkio
 import org.ooni.probe.data.disk.WriteFile
 import org.ooni.probe.data.disk.WriteFileOkio
-import org.ooni.probe.data.models.ArticleModel
 import org.ooni.probe.data.models.AutoRunParameters
 import org.ooni.probe.data.models.BatteryState
-import org.ooni.probe.data.models.Descriptor
-import org.ooni.probe.data.models.PlatformAction
 import org.ooni.probe.data.repositories.AppReviewRepository
 import org.ooni.probe.data.repositories.ArticleRepository
 import org.ooni.probe.data.repositories.MeasurementRepository
@@ -52,12 +46,10 @@ import org.ooni.probe.data.repositories.PreferenceRepository
 import org.ooni.probe.data.repositories.ResultRepository
 import org.ooni.probe.data.repositories.TestDescriptorRepository
 import org.ooni.probe.data.repositories.UrlRepository
-import org.ooni.probe.domain.BackgroundWorkLimit
 import org.ooni.probe.domain.BootstrapPreferences
 import org.ooni.probe.domain.BuildCheckInRequest
 import org.ooni.probe.domain.CheckAutoRunConstraints
 import org.ooni.probe.domain.CheckIn
-import org.ooni.probe.domain.ClearStorage
 import org.ooni.probe.domain.DeleteMeasurementsWithoutResult
 import org.ooni.probe.domain.DownloadFile
 import org.ooni.probe.domain.FetchGeoIpDbUpdates
@@ -67,32 +59,16 @@ import org.ooni.probe.domain.GetAutoRunSpecification
 import org.ooni.probe.domain.GetEnginePreferences
 import org.ooni.probe.domain.GetFallbackUrls
 import org.ooni.probe.domain.GetFirstRun
-import org.ooni.probe.domain.GetLastResultOfDescriptor
 import org.ooni.probe.domain.GetMeasurementsNotUploaded
 import org.ooni.probe.domain.GetRerunSpecification
-import org.ooni.probe.domain.GetRunAtStartupSettings
-import org.ooni.probe.domain.GetSettings
-import org.ooni.probe.domain.GetStats
-import org.ooni.probe.domain.GetStorageUsed
 import org.ooni.probe.domain.NoInternetWatcher
 import org.ooni.probe.domain.ObserveAndConfigureAutoRun
-import org.ooni.probe.domain.ObserveAndConfigureAutoUpdate
-import org.ooni.probe.domain.ObserveAndConfigureRunAtStartup
 import org.ooni.probe.domain.RunBackgroundStateManager
 import org.ooni.probe.domain.RunDescriptors
 import org.ooni.probe.domain.RunNetTest
-import org.ooni.probe.domain.SendSupportEmail
-import org.ooni.probe.domain.ShareLogFile
-import org.ooni.probe.domain.ShouldShowVpnWarning
 import org.ooni.probe.domain.SubmitMeasurement
 import org.ooni.probe.domain.UpdateRequiredStateManager
 import org.ooni.probe.domain.UploadMissingMeasurements
-import org.ooni.probe.domain.appreview.MarkAppReviewAsShown
-import org.ooni.probe.domain.appreview.ShouldShowAppReview
-import org.ooni.probe.domain.articles.ArticlesRefreshStateManager
-import org.ooni.probe.domain.articles.GetFindings
-import org.ooni.probe.domain.articles.GetRSSFeed
-import org.ooni.probe.domain.articles.RefreshArticles
 import org.ooni.probe.domain.credentials.ClearCredential
 import org.ooni.probe.domain.credentials.GetAnonymousCredentialsHealth
 import org.ooni.probe.domain.credentials.GetCredential
@@ -122,45 +98,37 @@ import org.ooni.probe.domain.proxy.ProxyManager
 import org.ooni.probe.domain.proxy.TestProxy
 import org.ooni.probe.domain.results.DeleteOldResults
 import org.ooni.probe.domain.results.DeleteResults
-import org.ooni.probe.domain.results.DismissLastRun
-import org.ooni.probe.domain.results.GetLastRun
 import org.ooni.probe.domain.results.GetResult
 import org.ooni.probe.domain.results.GetResults
-import org.ooni.probe.locale.LocaleController
 import org.ooni.probe.shared.ConnectivityMonitor
 import org.ooni.probe.shared.PlatformInfo
-import org.ooni.probe.shared.currentDateFlow
-import org.ooni.probe.shared.monitoring.AppLogger
-import org.ooni.probe.shared.monitoring.CrashMonitoring
 import kotlin.coroutines.CoroutineContext
 
 /**
- * Engine, passport, and domain wiring shared by every app shell (Android/iOS/desktop UI and a
- * future desktop CLI). Holds no Compose Multiplatform types - those live on [ComposeDependencies].
+ * Engine, passport, storage and domain wiring shared by every OONI Probe host: the Compose apps
+ * (Android/iOS/desktop, through `ComposeDependencies`, which adds the app-only use cases and the
+ * view models) and headless hosts such as a CLI.
+ *
+ * Host-specific values come in through the constructor: [coreConfig] (software name, API URLs),
+ * the platform bridges, storage locations, and the bundled descriptor assets.
  */
 open class CoreDependencies(
+    val coreConfig: CoreConfig,
     val platformInfo: PlatformInfo,
     private val oonimkallBridge: OonimkallBridge,
     val passportBridge: PassportBridge,
-    private val baseFileDir: String,
+    protected val baseFileDir: String,
     val cacheDir: String,
     private val databaseDriverFactory: () -> SqlDriver,
-    private val networkTypeFinder: NetworkTypeFinder,
+    protected val networkTypeFinder: NetworkTypeFinder,
     private val buildResolverTypeFinder: ((NetworkTypeFinder, ResolverTypeMapper) -> ResolverTypeFinder),
     val secureStorage: SecureStorage,
     @get:VisibleForTesting
     val buildDataStore: () -> DataStore<Preferences>,
     private val getBatteryState: () -> BatteryState,
-    private val configureAutoRun: suspend (AutoRunParameters) -> Unit,
-    val configureDescriptorAutoUpdate: suspend () -> Boolean,
-    val cancelDescriptorAutoUpdate: suspend () -> Boolean,
-    val startDescriptorsUpdate: suspend (List<Descriptor>?) -> Unit,
-    private val setRunAtStartup: suspend (Boolean) -> Unit = {},
-    val launchAction: (PlatformAction) -> Boolean,
-    val legacyDirectoryManager: LegacyDirectoryManager = object : LegacyDirectoryManager {},
-    val flavorConfig: FlavorConfigInterface,
+    private val descriptorAssetProvider: DescriptorAssetProvider,
     val proxyConfig: ProxyConfig,
-    val getCountryNameByCode: (String) -> String,
+    private val configureAutoRun: suspend (AutoRunParameters) -> Unit = {},
     @get:VisibleForTesting
     var databaseContext: CoroutineContext = Dispatchers.IO,
 ) {
@@ -180,7 +148,7 @@ open class CoreDependencies(
     val json by lazy { buildJson() }
     private val database by lazy { buildDatabase(databaseDriverFactory) }
 
-    private val appReviewRepository by lazy { AppReviewRepository(dataStore) }
+    val appReviewRepository by lazy { AppReviewRepository(dataStore) }
 
     @VisibleForTesting
     val articleRepository by lazy { ArticleRepository(database, databaseContext) }
@@ -196,13 +164,6 @@ open class CoreDependencies(
     @VisibleForTesting
     val preferenceRepository by lazy { PreferenceRepository(buildDataStore()) }
 
-    val localeController by lazy {
-        LocaleController(
-            getValueByKey = preferenceRepository::getValueByKey,
-            languageSupport = platformInfo.languageSupport,
-        )
-    }
-
     @VisibleForTesting
     val resultRepository by lazy { ResultRepository(database, databaseContext) }
 
@@ -214,34 +175,12 @@ open class CoreDependencies(
     val urlRepository by lazy { UrlRepository(database, databaseContext) }
 
     val readFile: ReadFile by lazy { ReadFileOkio(FileSystem.SYSTEM, baseFileDir) }
-    private val writeFile: WriteFile by lazy { WriteFileOkio(FileSystem.SYSTEM, baseFileDir) }
-    private val appendFile: AppendFile by lazy { AppendFileOkio(FileSystem.SYSTEM, baseFileDir) }
-    private val deleteFiles: DeleteFiles by lazy {
+    protected val writeFile: WriteFile by lazy { WriteFileOkio(FileSystem.SYSTEM, baseFileDir) }
+    protected val appendFile: AppendFile by lazy { AppendFileOkio(FileSystem.SYSTEM, baseFileDir) }
+    protected val deleteFiles: DeleteFiles by lazy {
         DeleteFilesOkio(
             fileSystem = FileSystem.SYSTEM,
             baseFilesDir = baseFileDir,
-            backgroundContext = backgroundContext,
-        )
-    }
-
-    private val getStorageUsed by lazy {
-        GetStorageUsed(
-            backgroundContext = backgroundContext,
-            baseFileDir = baseFileDir,
-            cacheDir = cacheDir,
-            fileSystem = FileSystem.SYSTEM,
-        )
-    }
-
-    // Monitoring
-
-    val crashMonitoring by lazy { CrashMonitoring(preferenceRepository, platformInfo) }
-    val appLogger by lazy {
-        AppLogger(
-            readFile = readFile,
-            writeFile = writeFile,
-            appendFile = appendFile,
-            deleteFiles = deleteFiles,
             backgroundContext = backgroundContext,
         )
     }
@@ -275,14 +214,6 @@ open class CoreDependencies(
         )
     }
 
-    private val coreConfig by lazy {
-        CoreConfig(
-            baseSoftwareName = OrganizationConfig.baseSoftwareName,
-            ooniApiBaseUrl = OrganizationConfig.ooniApiBaseUrl,
-            passportVersion = SharedBuildConfig.PASSPORT_VERSION,
-        )
-    }
-
     @VisibleForTesting
     val engine by lazy {
         Engine(
@@ -309,15 +240,12 @@ open class CoreDependencies(
             updateState = descriptorUpdateStateManager::update,
         )
     }
-    val backgroundWorkLimit by lazy {
-        BackgroundWorkLimit(
-            getPreference = preferenceRepository::getValueByKey,
-            setPreference = preferenceRepository::setValueByKey,
-            removePreference = preferenceRepository::remove,
-        )
-    }
     val bootstrapPreferences by lazy {
-        BootstrapPreferences(preferenceRepository, getTestDescriptors::latest)
+        BootstrapPreferences(
+            preferencesRepository = preferenceRepository,
+            getLatestTestDescriptors = getTestDescriptors::latest,
+            organizationPreferenceDefaults = coreConfig.preferenceDefaults,
+        )
     }
     val bootstrapTestDescriptors by lazy {
         BootstrapTestDescriptors(
@@ -347,7 +275,7 @@ open class CoreDependencies(
             buildCheckInRequest = buildCheckInRequest::invoke,
             json = json,
             setPreferenceByKey = preferenceRepository::setValueByKey,
-            ooniApiBaseUrl = OrganizationConfig.ooniApiBaseUrl,
+            ooniApiBaseUrl = coreConfig.ooniApiBaseUrl,
         )
     }
     private val checkAutoRunConstraints by lazy {
@@ -396,12 +324,6 @@ open class CoreDependencies(
             updateState = descriptorUpdateStateManager::update,
         )
     }
-    val dismissLastRun by lazy {
-        DismissLastRun(
-            getLastRun = getLastRun::invoke,
-            setPreference = preferenceRepository::setValueByKey,
-        )
-    }
     val fetchDescriptor by lazy {
         FetchDescriptor(
             // Shared by the background update worker and manual "add descriptor". The background
@@ -411,6 +333,7 @@ open class CoreDependencies(
                 passportHttpClient.get(url, timeout = PassportTimeouts.PREFETCH_SECONDS)
             },
             json = json,
+            ooniApiBaseUrl = coreConfig.ooniApiBaseUrl,
         )
     }
     val finishInProgressData by lazy { FinishInProgressData(resultRepository::markAllAsDone) }
@@ -427,7 +350,7 @@ open class CoreDependencies(
         GetAutoRunSpecification(getTestDescriptors::latest, preferenceRepository)
     }
     private val getBootstrapTestDescriptors by lazy {
-        GetBootstrapTestDescriptors(json, backgroundContext)
+        GetBootstrapTestDescriptors(json, descriptorAssetProvider, backgroundContext)
     }
     private val getEnginePreferences by lazy {
         GetEnginePreferences(
@@ -437,19 +360,6 @@ open class CoreDependencies(
         )
     }
     val getFirstRun by lazy { GetFirstRun(preferenceRepository) }
-    val getLastResultOfDescriptor by lazy {
-        GetLastResultOfDescriptor(
-            getLastResultDoneByDescriptor = resultRepository::getLastDoneByDescriptor,
-            getResultById = getResult::invoke,
-        )
-    }
-    val getLastRun by lazy {
-        GetLastRun(
-            getLastRunResults = resultRepository::getLastRunResults,
-            getLastResult = resultRepository::getLatest,
-            getPreference = preferenceRepository::getValueByKey,
-        )
-    }
     private val getRerunSpecification by lazy {
         GetRerunSpecification(getResult::invoke)
     }
@@ -480,7 +390,7 @@ open class CoreDependencies(
             backgroundContext = backgroundContext,
             json = json,
             retrieveManifest = retrieveManifest::invoke,
-            ooniApiBaseUrl = OrganizationConfig.ooniApiBaseUrl,
+            ooniApiBaseUrl = coreConfig.ooniApiBaseUrl,
         )
     }
     val prepareAnonymousCredentials by lazy {
@@ -513,44 +423,11 @@ open class CoreDependencies(
             getTestKeys = measurementRepository::selectTestKeysByResultId,
         )
     }
-    val clearStorage by lazy {
-        ClearStorage(
-            backgroundContext = backgroundContext,
-            deleteAllResults = deleteResults::all,
-            clearLogs = appLogger::clear,
-            updateStorageUsed = getStorageUsed::update,
-            clearPreferences = preferenceRepository::clear,
-        )
-    }
 
     private val getMeasurementsNotUploaded by lazy {
         GetMeasurementsNotUploaded(
             listMeasurementsNotUploaded = measurementRepository::listNotUploaded,
             getMeasurementById = measurementRepository::getById,
-        )
-    }
-    val getSettings by lazy {
-        GetSettings(
-            preferencesRepository = preferenceRepository,
-            observeStorageUsed = getStorageUsed::observe,
-            clearStorage = clearStorage::invoke,
-            supportsCrashReporting = flavorConfig.isCrashReportingEnabled,
-            knownNetworkType = platformInfo.knownNetworkType,
-            knownBatteryState = platformInfo.knownBatteryState,
-            languageSupport = platformInfo.languageSupport,
-            supportsRunAtStartup = platformInfo.supportsRunAtStartup,
-            hasDonations = platformInfo.hasDonations,
-            isCleanUpRequired = legacyDirectoryManager::isCleanUpRequired,
-            cleanupLegacyDirectories = legacyDirectoryManager::cleanUp,
-        )
-    }
-    val getStats by lazy {
-        GetStats(
-            currentDate = ::currentDateFlow,
-            countMeasurementsFromStartTime = measurementRepository::countFromStartTime,
-            countNetworkAsns = networkRepository::countAsns,
-            getNetworkCountries = networkRepository::listCountries,
-            getCountryNameByCode = getCountryNameByCode,
         )
     }
 
@@ -567,35 +444,11 @@ open class CoreDependencies(
     private val getTestDescriptorsBySpec by lazy {
         GetTestDescriptorsBySpec(getTestDescriptors = getTestDescriptors::latest)
     }
-    val markAppReviewAsShown by lazy {
-        MarkAppReviewAsShown(setShownAt = appReviewRepository::setShownAt)
-    }
     val observeAndConfigureAutoRun by lazy {
         ObserveAndConfigureAutoRun(
             backgroundContext = backgroundContext,
             configureAutoRun = configureAutoRun,
             getAutoRunSettings = getAutoRunSettings::invoke,
-        )
-    }
-    private val getRunAtStartupSettings by lazy {
-        GetRunAtStartupSettings(preferenceRepository::getValueByKey)
-    }
-    val observeAndConfigureRunAtStartup by lazy {
-        ObserveAndConfigureRunAtStartup(
-            backgroundContext = backgroundContext,
-            getRunAtStartupSettings = getRunAtStartupSettings::invoke,
-            getAutoRunSettings = getAutoRunSettings::invoke,
-            setPreference = preferenceRepository::setValueByKey,
-            configureRunAtStartup = setRunAtStartup,
-        )
-    }
-    val observeAndConfigureAutoUpdate by lazy {
-        ObserveAndConfigureAutoUpdate(
-            backgroundContext = backgroundContext,
-            listAllInstalledTestDescriptors = testDescriptorRepository::listAll,
-            configureDescriptorAutoUpdate = configureDescriptorAutoUpdate,
-            cancelDescriptorAutoUpdate = cancelDescriptorAutoUpdate,
-            startDescriptorsUpdate = startDescriptorsUpdate,
         )
     }
 
@@ -647,7 +500,7 @@ open class CoreDependencies(
             setPreference = preferenceRepository::setValueByKey,
             json = json,
             backgroundContext = backgroundContext,
-            ooniApiBaseUrl = OrganizationConfig.ooniApiBaseUrl,
+            ooniApiBaseUrl = coreConfig.ooniApiBaseUrl,
         )
     }
     private val runDescriptors by lazy {
@@ -676,60 +529,12 @@ open class CoreDependencies(
             storeUrlsByUrl = urlRepository::createOrUpdateByUrl,
         )
     }
-    val sendSupportEmail by lazy {
-        SendSupportEmail(
-            platformInfo = platformInfo,
-            launchAction = launchAction,
-            getAppLoggerFile = appLogger::getLogFilePath,
-        )
-    }
     val setCredential by lazy {
         SetCredential(
             writeSecureStorage = secureStorage::write,
             json = json,
         )
     }
-    val shareLogFile by lazy { ShareLogFile(launchAction, appLogger::getLogFilePath) }
-    val shouldShowAppReview by lazy {
-        ShouldShowAppReview(
-            incrementLaunchTimes = appReviewRepository::incrementLaunchTimes,
-            getLaunchTimes = appReviewRepository::getLaunchTimes,
-            getShownAt = appReviewRepository::getShownAt,
-            getFirstOpenAt = appReviewRepository::getFirstOpenAt,
-            setFirstOpenAt = appReviewRepository::setFirstOpenAt,
-        )
-    }
-    val shouldShowVpnWarning by lazy {
-        ShouldShowVpnWarning(preferenceRepository, networkTypeFinder::invoke)
-    }
-    val refreshArticles by lazy {
-        RefreshArticles(
-            hasOoniNews = OrganizationConfig.hasOoniNews,
-            // Articles are opportunistic content: a slow feed must never hold up app start.
-            sources = listOf(
-                GetRSSFeed(
-                    passportGet = { url -> passportHttpClient.get(url, timeout = ARTICLES_TIMEOUT) },
-                    "https://ooni.org/blog/index.xml",
-                    ArticleModel.Source.Blog,
-                ),
-                GetRSSFeed(
-                    passportGet = { url -> passportHttpClient.get(url, timeout = ARTICLES_TIMEOUT) },
-                    "https://ooni.org/reports/index.xml",
-                    ArticleModel.Source.Report,
-                ),
-                GetFindings(
-                    passportGet = { url -> passportHttpClient.get(url, timeout = ARTICLES_TIMEOUT) },
-                    json,
-                ),
-            ),
-            isOnline = connectivityMonitor::isOnline,
-            refreshArticlesInDatabase = articleRepository::refresh,
-            getPreference = preferenceRepository::getValueByKey,
-            setPreference = preferenceRepository::setValueByKey,
-            updateState = articlesRefreshStateManager::update,
-        )
-    }
-    val articlesRefreshStateManager by lazy { ArticlesRefreshStateManager() }
     val runBackgroundStateManager by lazy { RunBackgroundStateManager() }
     val updateRequiredStateManager by lazy { UpdateRequiredStateManager() }
     val undoRejectedDescriptorUpdate by lazy {
@@ -814,8 +619,8 @@ open class CoreDependencies(
             },
             json = json,
             handleSubmitOutcome = handleSubmitOutcome::invoke,
-            ooniApiBaseUrl = OrganizationConfig.ooniApiBaseUrl,
-            ooniApiFallbackUrl = OrganizationConfig.ooniApiFallbackUrl,
+            ooniApiBaseUrl = coreConfig.ooniApiBaseUrl,
+            ooniApiFallbackUrl = coreConfig.ooniApiFallbackUrl,
         )
     }
     private val resolveSubmissionPolicy by lazy { ResolveSubmissionPolicy() }
@@ -840,7 +645,7 @@ open class CoreDependencies(
                 passportHttpClient.get(url, proxy, timeout = PassportTimeouts.PREFETCH_SECONDS)
             },
             backgroundContext = backgroundContext,
-            ooniApiBaseUrl = OrganizationConfig.ooniApiBaseUrl,
+            ooniApiBaseUrl = coreConfig.ooniApiBaseUrl,
         )
     }
 
@@ -862,8 +667,6 @@ open class CoreDependencies(
     }
 
     companion object {
-        private const val ARTICLES_TIMEOUT = PassportTimeouts.PREFETCH_SECONDS
-
         fun buildJson() =
             Json {
                 encodeDefaults = true

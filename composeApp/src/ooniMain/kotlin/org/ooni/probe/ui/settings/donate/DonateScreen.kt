@@ -50,8 +50,8 @@ import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
 import org.ooni.probe.LocalSnackbarHostState
 import org.ooni.probe.config.OrganizationConfig
-import org.ooni.probe.data.models.PreferenceCategoryKey
-import org.ooni.probe.data.models.SettingsCategoryItem
+import org.ooni.probe.ui.models.PreferenceCategoryKey
+import org.ooni.probe.ui.models.SettingsCategoryItem
 import org.ooni.probe.ui.shared.NavigationBackButton
 import org.ooni.probe.ui.shared.TopBar
 import org.ooni.probe.ui.theme.LocalCustomColors

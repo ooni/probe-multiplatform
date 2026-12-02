@@ -1,5 +1,5 @@
-package org.ooni.probe.data.models
-
+package org.ooni.probe.ui.models
+import org.ooni.probe.data.models.MeasurementWithUrl
 import androidx.compose.ui.text.intl.Locale
 import io.ktor.http.URLBuilder
 import io.ktor.http.appendPathSegments

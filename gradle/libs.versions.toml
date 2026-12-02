@@ -168,10 +168,23 @@ kotlinx-coroutines-test = { module = "org.jetbrains.kotlinx:kotlinx-coroutines-t
 
 [bundles]
 
-kotlin = [
+# Libraries in :probeCore's public API (models, repositories, CoreDependencies), exposed with `api`.
+core = [
     "kotlin-serialization-json",
     "kotlin-serialization-xml",
     "kotlin-datetime",
+    "kermit",
+    "sqldelight-coroutines",
+    "androidx-datastore-core-okio",
+    "androidx-datastore-preferences-core",
+    "okio",
+    "ktor-client-core",
+]
+core-desktop = [
+    "sqldelight-jvm",
+    "ktor-client-jvm",
+    "jna",
+    "jna-platform",
 ]
 ui = [
     "lifecycle-viewmodel-compose",
@@ -182,15 +195,9 @@ ui = [
     "back-handler",
     "dark-mode-detector",
 ]
-tooling = [
-    "kermit",
-    "sqldelight-coroutines",
-    "androidx-datastore-core-okio",
-    "androidx-datastore-preferences-core",
-    "okio",
+ui-tooling = [
     "markdown",
     "kottie",
-    "ktor-client-core",
     "coil",
     "coil-network",
 ]

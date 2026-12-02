@@ -20,10 +20,10 @@ import org.ooni.engine.models.Result
 import org.ooni.probe.data.models.Descriptor
 import org.ooni.probe.data.models.NetTest
 import org.ooni.probe.data.models.RunSpecification
+import org.ooni.probe.data.models.SelectableItem
 import org.ooni.probe.data.repositories.PreferenceRepository
 import org.ooni.probe.domain.descriptors.SaveTestDescriptors
 import org.ooni.probe.shared.now
-import org.ooni.probe.ui.shared.SelectableItem
 
 class AddDescriptorViewModel(
     onBack: () -> Unit,

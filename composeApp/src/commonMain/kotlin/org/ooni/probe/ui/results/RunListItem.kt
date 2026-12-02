@@ -3,7 +3,7 @@ package org.ooni.probe.ui.results
 import org.ooni.probe.data.models.ResultListItem
 import org.ooni.probe.data.models.ResultModel
 import org.ooni.probe.data.models.RunModel
-import org.ooni.probe.ui.shared.SelectableItem
+import org.ooni.probe.data.models.SelectableItem
 
 data class RunListItem(
     val run: RunModel,

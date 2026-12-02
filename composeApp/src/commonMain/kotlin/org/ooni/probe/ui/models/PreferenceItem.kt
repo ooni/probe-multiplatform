@@ -1,5 +1,5 @@
-package org.ooni.probe.data.models
-
+package org.ooni.probe.ui.models
+import org.ooni.probe.data.models.SettingsKey
 import androidx.compose.runtime.Composable
 import org.jetbrains.compose.resources.DrawableResource
 import org.jetbrains.compose.resources.StringResource

@@ -1,7 +1,5 @@
 package org.ooni.probe.ui.descriptor.review
 
-import org.ooni.probe.data.models.shortDescription
-
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -38,6 +36,7 @@ import org.ooni.engine.models.TestType
 import org.ooni.engine.models.labelRes
 import org.ooni.probe.data.models.DescriptorItem
 import org.ooni.probe.ui.descriptors.TestDescriptorLabel
+import org.ooni.probe.ui.models.shortDescription
 import org.ooni.probe.ui.shared.TopBar
 
 @Composable

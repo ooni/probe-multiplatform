@@ -1,7 +1,5 @@
 package org.ooni.probe.ui.run
 
-import org.ooni.probe.data.models.title
-
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -63,12 +61,13 @@ import org.ooni.probe.config.OrganizationConfig
 import org.ooni.probe.config.TestDisplayMode
 import org.ooni.probe.data.models.DescriptorItem
 import org.ooni.probe.data.models.NetTest
+import org.ooni.probe.ui.shared.ParentSelectableItem
+import org.ooni.probe.data.models.SelectableItem
 import org.ooni.probe.ui.dashboard.TestDescriptorTypeTitle
 import org.ooni.probe.ui.descriptors.TestDescriptorLabel
+import org.ooni.probe.ui.models.title
 import org.ooni.probe.ui.shared.DisableVpnInstructionsDialog
 import org.ooni.probe.ui.shared.NavigationBackButton
-import org.ooni.probe.ui.shared.ParentSelectableItem
-import org.ooni.probe.ui.shared.SelectableItem
 import org.ooni.probe.ui.shared.TopBar
 import org.ooni.probe.ui.shared.VerticalScrollbar
 import org.ooni.probe.ui.shared.VpnWarningDialog

@@ -7,14 +7,18 @@ import androidx.datastore.preferences.core.Preferences
 import app.cash.sqldelight.db.SqlDriver
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.IO
+import okio.FileSystem
+import okio.SYSTEM
 import org.ooni.engine.NetworkTypeFinder
 import org.ooni.engine.OonimkallBridge
 import org.ooni.engine.ResolverTypeFinder
 import org.ooni.engine.ResolverTypeMapper
 import org.ooni.engine.SecureStorage
 import org.ooni.passport.PassportBridge
+import org.ooni.passport.PassportTimeouts
 import org.ooni.probe.SharedBuildConfig
 import org.ooni.probe.config.BatteryOptimization
+import org.ooni.probe.config.CoreConfig
 import org.ooni.probe.config.FlavorConfigInterface
 import org.ooni.probe.config.LegacyDirectoryManager
 import org.ooni.probe.config.OrganizationConfig
@@ -26,10 +30,34 @@ import org.ooni.probe.data.models.Descriptor
 import org.ooni.probe.data.models.MeasurementModel
 import org.ooni.probe.data.models.MeasurementsFilter
 import org.ooni.probe.data.models.PlatformAction
-import org.ooni.probe.data.models.PreferenceCategoryKey
 import org.ooni.probe.data.models.ResultModel
 import org.ooni.probe.data.models.RunSpecification
+import org.ooni.probe.domain.BackgroundWorkLimit
+import org.ooni.probe.domain.ClearStorage
+import org.ooni.probe.domain.GetLastResultOfDescriptor
+import org.ooni.probe.domain.GetRunAtStartupSettings
+import org.ooni.probe.domain.GetSettings
+import org.ooni.probe.domain.GetStats
+import org.ooni.probe.domain.GetStorageUsed
+import org.ooni.probe.domain.ObserveAndConfigureAutoUpdate
+import org.ooni.probe.domain.ObserveAndConfigureRunAtStartup
+import org.ooni.probe.domain.SendSupportEmail
+import org.ooni.probe.domain.ShareLogFile
+import org.ooni.probe.domain.ShouldShowVpnWarning
+import org.ooni.probe.domain.appreview.MarkAppReviewAsShown
+import org.ooni.probe.domain.appreview.ShouldShowAppReview
+import org.ooni.probe.domain.articles.ArticlesRefreshStateManager
+import org.ooni.probe.domain.articles.GetFindings
+import org.ooni.probe.domain.articles.GetRSSFeed
+import org.ooni.probe.domain.articles.RefreshArticles
+import org.ooni.probe.domain.organizationPreferenceDefaults
+import org.ooni.probe.domain.results.DismissLastRun
+import org.ooni.probe.domain.results.GetLastRun
+import org.ooni.probe.locale.LocaleController
 import org.ooni.probe.shared.PlatformInfo
+import org.ooni.probe.shared.currentDateFlow
+import org.ooni.probe.shared.monitoring.AppLogger
+import org.ooni.probe.shared.monitoring.CrashMonitoring
 import org.ooni.probe.shared.monitoring.Instrumentation
 import org.ooni.probe.shared.monitoring.createInstrumentationDelegate
 import org.ooni.probe.ui.articles.ArticleViewModel
@@ -45,6 +73,7 @@ import org.ooni.probe.ui.descriptors.DescriptorsViewModel
 import org.ooni.probe.ui.log.LogViewModel
 import org.ooni.probe.ui.measurement.MeasurementRawViewModel
 import org.ooni.probe.ui.measurement.MeasurementViewModel
+import org.ooni.probe.ui.models.PreferenceCategoryKey
 import org.ooni.probe.ui.navigation.BottomBarViewModel
 import org.ooni.probe.ui.onboarding.OnboardingViewModel
 import org.ooni.probe.ui.result.ResultViewModel
@@ -82,24 +111,31 @@ class ComposeDependencies(
     getBatteryState: () -> BatteryState,
     val startSingleRunInner: (RunSpecification) -> Unit,
     configureAutoRun: suspend (AutoRunParameters) -> Unit,
-    configureDescriptorAutoUpdate: suspend () -> Boolean,
-    cancelDescriptorAutoUpdate: suspend () -> Boolean,
-    startDescriptorsUpdate: suspend (List<Descriptor>?) -> Unit,
-    setRunAtStartup: suspend (Boolean) -> Unit = {},
+    val configureDescriptorAutoUpdate: suspend () -> Boolean,
+    val cancelDescriptorAutoUpdate: suspend () -> Boolean,
+    val startDescriptorsUpdate: suspend (List<Descriptor>?) -> Unit,
+    private val setRunAtStartup: suspend (Boolean) -> Unit = {},
     val localeDirection: (() -> LayoutDirection)? = null,
     private val isWebViewAvailable: () -> Boolean,
-    launchAction: (PlatformAction) -> Boolean,
-    legacyDirectoryManager: LegacyDirectoryManager = object : LegacyDirectoryManager {},
+    val launchAction: (PlatformAction) -> Boolean,
+    val legacyDirectoryManager: LegacyDirectoryManager = object : LegacyDirectoryManager {},
     @get:VisibleForTesting
     val batteryOptimization: BatteryOptimization,
-    flavorConfig: FlavorConfigInterface,
+    val flavorConfig: FlavorConfigInterface,
     proxyConfig: ProxyConfig,
-    getCountryNameByCode: (String) -> String,
+    val getCountryNameByCode: (String) -> String,
     val getLanguageNameByCode: (String) -> String = { it },
     val supportedLanguageTags: List<String> = SharedBuildConfig.SUPPORTED_LANGUAGES,
     @get:VisibleForTesting
     databaseContext: CoroutineContext = Dispatchers.IO,
 ) : CoreDependencies(
+        coreConfig = CoreConfig(
+            baseSoftwareName = OrganizationConfig.baseSoftwareName,
+            ooniApiBaseUrl = OrganizationConfig.ooniApiBaseUrl,
+            ooniApiFallbackUrl = OrganizationConfig.ooniApiFallbackUrl,
+            passportVersion = SharedBuildConfig.PASSPORT_VERSION,
+            preferenceDefaults = organizationPreferenceDefaults(),
+        ),
         platformInfo = platformInfo,
         oonimkallBridge = oonimkallBridge,
         passportBridge = passportBridge,
@@ -111,16 +147,9 @@ class ComposeDependencies(
         secureStorage = secureStorage,
         buildDataStore = buildDataStore,
         getBatteryState = getBatteryState,
-        configureAutoRun = configureAutoRun,
-        configureDescriptorAutoUpdate = configureDescriptorAutoUpdate,
-        cancelDescriptorAutoUpdate = cancelDescriptorAutoUpdate,
-        startDescriptorsUpdate = startDescriptorsUpdate,
-        setRunAtStartup = setRunAtStartup,
-        launchAction = launchAction,
-        legacyDirectoryManager = legacyDirectoryManager,
-        flavorConfig = flavorConfig,
+        descriptorAssetProvider = ComposeDescriptorAssetProvider,
         proxyConfig = proxyConfig,
-        getCountryNameByCode = getCountryNameByCode,
+        configureAutoRun = configureAutoRun,
         databaseContext = databaseContext,
     ) {
     init {
@@ -129,6 +158,164 @@ class ComposeDependencies(
         // in place.
         Instrumentation.delegate = createInstrumentationDelegate()
     }
+
+    // App-only use cases (UI state, app features, platform integrations)
+
+    val localeController by lazy {
+        LocaleController(
+            getValueByKey = preferenceRepository::getValueByKey,
+            languageSupport = platformInfo.languageSupport,
+        )
+    }
+    val crashMonitoring by lazy { CrashMonitoring(preferenceRepository, platformInfo) }
+    val appLogger by lazy {
+        AppLogger(
+            readFile = readFile,
+            writeFile = writeFile,
+            appendFile = appendFile,
+            deleteFiles = deleteFiles,
+            backgroundContext = backgroundContext,
+        )
+    }
+    private val getStorageUsed by lazy {
+        GetStorageUsed(
+            backgroundContext = backgroundContext,
+            baseFileDir = baseFileDir,
+            cacheDir = cacheDir,
+            fileSystem = FileSystem.SYSTEM,
+        )
+    }
+    val backgroundWorkLimit by lazy {
+        BackgroundWorkLimit(
+            getPreference = preferenceRepository::getValueByKey,
+            setPreference = preferenceRepository::setValueByKey,
+            removePreference = preferenceRepository::remove,
+        )
+    }
+    val dismissLastRun by lazy {
+        DismissLastRun(
+            getLastRun = getLastRun::invoke,
+            setPreference = preferenceRepository::setValueByKey,
+        )
+    }
+    val getLastResultOfDescriptor by lazy {
+        GetLastResultOfDescriptor(
+            getLastResultDoneByDescriptor = resultRepository::getLastDoneByDescriptor,
+            getResultById = getResult::invoke,
+        )
+    }
+    val getLastRun by lazy {
+        GetLastRun(
+            getLastRunResults = resultRepository::getLastRunResults,
+            getLastResult = resultRepository::getLatest,
+            getPreference = preferenceRepository::getValueByKey,
+        )
+    }
+    val clearStorage by lazy {
+        ClearStorage(
+            backgroundContext = backgroundContext,
+            deleteAllResults = deleteResults::all,
+            clearLogs = appLogger::clear,
+            updateStorageUsed = getStorageUsed::update,
+            clearPreferences = preferenceRepository::clear,
+        )
+    }
+    val getSettings by lazy {
+        GetSettings(
+            preferencesRepository = preferenceRepository,
+            observeStorageUsed = getStorageUsed::observe,
+            clearStorage = clearStorage::invoke,
+            supportsCrashReporting = flavorConfig.isCrashReportingEnabled,
+            knownNetworkType = platformInfo.knownNetworkType,
+            knownBatteryState = platformInfo.knownBatteryState,
+            languageSupport = platformInfo.languageSupport,
+            supportsRunAtStartup = platformInfo.supportsRunAtStartup,
+            hasDonations = platformInfo.hasDonations,
+            isCleanUpRequired = legacyDirectoryManager::isCleanUpRequired,
+            cleanupLegacyDirectories = legacyDirectoryManager::cleanUp,
+        )
+    }
+    val getStats by lazy {
+        GetStats(
+            currentDate = ::currentDateFlow,
+            countMeasurementsFromStartTime = measurementRepository::countFromStartTime,
+            countNetworkAsns = networkRepository::countAsns,
+            getNetworkCountries = networkRepository::listCountries,
+            getCountryNameByCode = getCountryNameByCode,
+        )
+    }
+    val markAppReviewAsShown by lazy {
+        MarkAppReviewAsShown(setShownAt = appReviewRepository::setShownAt)
+    }
+    private val getRunAtStartupSettings by lazy {
+        GetRunAtStartupSettings(preferenceRepository::getValueByKey)
+    }
+    val observeAndConfigureRunAtStartup by lazy {
+        ObserveAndConfigureRunAtStartup(
+            backgroundContext = backgroundContext,
+            getRunAtStartupSettings = getRunAtStartupSettings::invoke,
+            getAutoRunSettings = getAutoRunSettings::invoke,
+            setPreference = preferenceRepository::setValueByKey,
+            configureRunAtStartup = setRunAtStartup,
+        )
+    }
+    val observeAndConfigureAutoUpdate by lazy {
+        ObserveAndConfigureAutoUpdate(
+            backgroundContext = backgroundContext,
+            listAllInstalledTestDescriptors = testDescriptorRepository::listAll,
+            configureDescriptorAutoUpdate = configureDescriptorAutoUpdate,
+            cancelDescriptorAutoUpdate = cancelDescriptorAutoUpdate,
+            startDescriptorsUpdate = startDescriptorsUpdate,
+        )
+    }
+    val sendSupportEmail by lazy {
+        SendSupportEmail(
+            platformInfo = platformInfo,
+            launchAction = launchAction,
+            getAppLoggerFile = appLogger::getLogFilePath,
+        )
+    }
+    val shareLogFile by lazy { ShareLogFile(launchAction, appLogger::getLogFilePath) }
+    val shouldShowAppReview by lazy {
+        ShouldShowAppReview(
+            incrementLaunchTimes = appReviewRepository::incrementLaunchTimes,
+            getLaunchTimes = appReviewRepository::getLaunchTimes,
+            getShownAt = appReviewRepository::getShownAt,
+            getFirstOpenAt = appReviewRepository::getFirstOpenAt,
+            setFirstOpenAt = appReviewRepository::setFirstOpenAt,
+        )
+    }
+    val shouldShowVpnWarning by lazy {
+        ShouldShowVpnWarning(preferenceRepository, networkTypeFinder::invoke)
+    }
+    val refreshArticles by lazy {
+        RefreshArticles(
+            hasOoniNews = OrganizationConfig.hasOoniNews,
+            // Articles are opportunistic content: a slow feed must never hold up app start.
+            sources = listOf(
+                GetRSSFeed(
+                    passportGet = { url -> passportHttpClient.get(url, timeout = PassportTimeouts.PREFETCH_SECONDS) },
+                    "https://ooni.org/blog/index.xml",
+                    ArticleModel.Source.Blog,
+                ),
+                GetRSSFeed(
+                    passportGet = { url -> passportHttpClient.get(url, timeout = PassportTimeouts.PREFETCH_SECONDS) },
+                    "https://ooni.org/reports/index.xml",
+                    ArticleModel.Source.Report,
+                ),
+                GetFindings(
+                    passportGet = { url -> passportHttpClient.get(url, timeout = PassportTimeouts.PREFETCH_SECONDS) },
+                    json,
+                ),
+            ),
+            isOnline = connectivityMonitor::isOnline,
+            refreshArticlesInDatabase = articleRepository::refresh,
+            getPreference = preferenceRepository::getValueByKey,
+            setPreference = preferenceRepository::setValueByKey,
+            updateState = articlesRefreshStateManager::update,
+        )
+    }
+    val articlesRefreshStateManager by lazy { ArticlesRefreshStateManager() }
 
     // ViewModels
 

@@ -76,9 +76,9 @@ import org.ooni.engine.models.TaskOrigin
 import org.ooni.probe.data.models.DescriptorItem
 import org.ooni.probe.data.models.NetworkModel
 import org.ooni.probe.data.models.ResultFilter
-import org.ooni.probe.data.models.title
 import org.ooni.probe.shared.toEpochInUTC
 import org.ooni.probe.shared.toLocalDateFromUtc
+import org.ooni.probe.ui.models.title
 import org.ooni.probe.ui.shared.NavigationCloseButton
 import org.ooni.probe.ui.shared.ellipsize
 import org.ooni.probe.ui.shared.isoFormat

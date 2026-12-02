@@ -11,16 +11,16 @@ import org.ooni.engine.models.Success
 import org.ooni.engine.models.toModel
 import org.ooni.passport.models.PassportException
 import org.ooni.passport.models.PassportHttpResponse
-import org.ooni.probe.config.OrganizationConfig
 import org.ooni.probe.data.models.Descriptor
 
 class FetchDescriptor(
     private val passportGet: suspend (url: String) -> Result<PassportHttpResponse, PassportException>,
     private val json: Json,
+    private val ooniApiBaseUrl: String,
 ) {
     suspend operator fun invoke(descriptorId: Descriptor.Id): Result<Descriptor?, MkException> {
         return passportGet(
-            "${OrganizationConfig.ooniApiBaseUrl}/api/v2/oonirun/links/${descriptorId.value}",
+            "$ooniApiBaseUrl/api/v2/oonirun/links/${descriptorId.value}",
         ).mapError { MkException(it) }
             .flatMap { response ->
                 if (!response.isSuccessful) {

@@ -1,6 +1,4 @@
-import org.jetbrains.kotlin.gradle.ExperimentalKotlinGradlePluginApi
 import org.jetbrains.kotlin.gradle.dsl.JvmTarget
-import org.gradle.internal.os.OperatingSystem
 
 plugins {
     alias(libs.plugins.kotlinMultiplatform)
@@ -11,14 +9,8 @@ plugins {
     id("ooni.common")
 }
 
-val organization: String? by project
-val config = Organization.fromKey(organization).config
-
 val appVersionName = libs.versions.app.versionName
     .get()
-val appVersionCode = libs.versions.app.versionCode
-    .get()
-    .toInt()
 
 kotlin {
     jvmToolchain(25)
@@ -31,96 +23,56 @@ kotlin {
         minSdk = libs.versions.android.minSdk
             .get()
             .toInt()
-
-        @OptIn(ExperimentalKotlinGradlePluginApi::class)
-        compilerOptions {
-            jvmTarget.set(JvmTarget.JVM_25)
-        }
+        compilerOptions.jvmTarget.set(JvmTarget.JVM_25)
     }
 
     iosArm64()
     iosSimulatorArm64()
-
     jvm("desktop")
 
+    compilerOptions {
+        freeCompilerArgs.add("-Xexpect-actual-classes")
+    }
+
     sourceSets {
+        all { languageSettings { sharedOptIns.forEach(::optIn) } }
         commonMain.dependencies {
-            implementation(libs.kotlin.serialization.json)
-            implementation(libs.kotlin.serialization.xml)
-            implementation(libs.kotlin.datetime)
-            implementation(libs.kermit)
-            implementation(libs.sqldelight.coroutines)
-            implementation(libs.androidx.datastore.preferences.core)
-            implementation(libs.androidx.datastore.core.okio)
-            implementation(libs.okio)
-            implementation(libs.ktor.client.core)
+            // `api`: these types appear in probeCore's public API (models, repositories,
+            // CoreDependencies), so consumers get them without re-declaring them.
+            api(libs.bundles.core)
         }
+        // SQLDelight driver and Ktor engine (DownloadFile) per platform.
         androidMain.dependencies {
             implementation(libs.sqldelight.android)
+            implementation(libs.ktor.client.okhttp)
         }
         iosMain.dependencies {
             implementation(libs.sqldelight.native)
+            implementation(libs.ktor.client.ios)
         }
-        val desktopMain by getting {
+        getByName("desktopMain") {
             dependencies {
-                implementation(libs.sqldelight.jvm)
-                implementation(libs.androidx.datastore.preferences.core)
-                implementation(libs.androidx.datastore.core.okio)
-                implementation(libs.jna)
-                implementation(libs.jna.platform)
-                implementation(
-                    OperatingSystem.current().let { os ->
-                        when {
-                            os.isMacOsX -> libs.oonimkall.desktop.macos
-                            os.isWindows -> libs.oonimkall.desktop.windows
-                            os.isLinux -> libs.oonimkall.desktop.linux
-                            else -> error("Unsupported OS for oonimkall desktop: $os")
-                        }
-                    },
-                )
-                implementation(
-                    OperatingSystem.current().let { os ->
-                        when {
-                            os.isMacOsX -> libs.passport.macos
-                            os.isWindows -> libs.passport.windows
-                            os.isLinux -> libs.passport.linux
-                            else -> error("Unsupported OS for passport desktop: $os")
-                        }
-                    },
-                )
+                implementation(libs.bundles.core.desktop)
+                implementation(desktopNativeLibrary("oonimkall-desktop"))
+                // `api`: DesktopPassportBridge exposes the uniffi passport types.
+                api(desktopNativeLibrary("passport"))
             }
         }
         commonTest.dependencies {
             implementation(kotlin("test"))
         }
-        val desktopTest by getting {
+        getByName("desktopTest") {
             dependencies {
                 implementation(libs.sqldelight.jvm)
-                implementation(libs.androidx.datastore.preferences.core)
-                implementation(libs.androidx.datastore.core.okio)
                 implementation(libs.kotlinx.coroutines.test)
             }
         }
-        all {
-            languageSettings {
-                optIn("kotlin.ExperimentalStdlibApi")
-                optIn("kotlin.io.encoding.ExperimentalEncodingApi")
-                optIn("kotlin.time.ExperimentalTime")
-                optIn("kotlin.uuid.ExperimentalUuidApi")
-                optIn("kotlinx.cinterop.ExperimentalForeignApi")
-                optIn("kotlinx.coroutines.DelicateCoroutinesApi")
-                optIn("kotlinx.coroutines.ExperimentalCoroutinesApi")
-                optIn("kotlinx.coroutines.FlowPreview")
-            }
-        }
-    }
-
-    compilerOptions {
-        freeCompilerArgs.add("-Xexpect-actual-classes")
     }
 }
 
 version = appVersionName
+
+configureTestTasks()
 
 sqldelight {
     databases {
@@ -141,20 +93,4 @@ ktlint {
         include("**/kotlin/**")
     }
     additionalEditorconfig.put("ktlint_function_naming_ignore_when_annotated_with", "Composable")
-}
-
-tasks.withType<Test>().configureEach {
-    filter {
-        includeTestsMatching("*Test")
-        isFailOnNoMatchingTests = false
-    }
-    testLogging {
-        showStandardStreams = true
-    }
-}
-
-androidComponents {
-    onVariants { variant ->
-        variant.sources.res?.addStaticSourceDirectory("src/commonMain/res")
-    }
 }

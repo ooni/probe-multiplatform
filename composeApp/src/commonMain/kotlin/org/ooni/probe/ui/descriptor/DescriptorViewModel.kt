@@ -1,7 +1,5 @@
 package org.ooni.probe.ui.descriptor
 
-import org.ooni.probe.data.models.runLink
-
 import androidx.compose.ui.state.ToggleableState
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
@@ -29,12 +27,13 @@ import org.ooni.probe.data.models.PlatformAction
 import org.ooni.probe.data.models.ResultListItem
 import org.ooni.probe.data.models.ResultModel
 import org.ooni.probe.data.models.RunSpecification
+import org.ooni.probe.data.models.SelectableItem
 import org.ooni.probe.data.models.SettingsKey
 import org.ooni.probe.data.repositories.PreferenceRepository
 import org.ooni.probe.shared.monitoring.Instrumentation
 import org.ooni.probe.shared.monitoring.reportTransaction
+import org.ooni.probe.ui.models.runLink
 import org.ooni.probe.ui.results.RunListItem
-import org.ooni.probe.ui.shared.SelectableItem
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.seconds
 
