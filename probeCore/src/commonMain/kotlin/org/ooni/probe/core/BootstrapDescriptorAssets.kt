@@ -7,8 +7,8 @@ import org.ooni.engine.models.toModel
 import org.ooni.probe.data.models.Descriptor
 
 /**
- * Shared bootstrap-descriptor loading. Each front-end supplies its own [DescriptorAssetProvider]
- * (composeApp reads them from Compose resources).
+ * Shared bootstrap-descriptor loading, used by both composeApp (Compose-resource-backed provider)
+ * and cliApp (classpath-resource-backed provider).
  */
 enum class DescriptorAssetSet {
     Common,

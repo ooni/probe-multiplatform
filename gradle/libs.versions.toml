@@ -19,6 +19,7 @@ mokoPermissions = "0.20.1"
 ktor = "3.6.2"
 compose-ui = "1.12.1" # Checkout https://developer.android.com/jetpack/androidx/releases/compose-ui
 coil = "3.6.3"
+clikt = "5.1.0"
 jna = "5.19.1"
 oonimkall = "3.31.1"
 
@@ -30,6 +31,7 @@ jetbrainsCompose = { id = "org.jetbrains.compose", version.ref = "compose-plugin
 jetbrainsComposeCompiler = { id = "org.jetbrains.kotlin.plugin.compose", version.ref = "kotlin" }
 kotlinMultiplatform = { id = "org.jetbrains.kotlin.multiplatform", version.ref = "kotlin" }
 kotlinJvm = { id = "org.jetbrains.kotlin.jvm", version.ref = "kotlin" }
+graalvmNative = { id = "org.graalvm.buildtools.native", version = "1.1.11" }
 kotlinSerialization = { id = "org.jetbrains.kotlin.plugin.serialization", version.ref = "kotlin" }
 cocoapods = { id = "org.jetbrains.kotlin.native.cocoapods", version.ref = "kotlin" }
 ktlint = { id = "org.jlleitschuh.gradle.ktlint", version = "14.2.0" }
@@ -46,6 +48,7 @@ sentryKmp = { id = "io.sentry.kotlin.multiplatform.gradle", version = "0.27.0" }
 kotlin-serialization-json = { module = "org.jetbrains.kotlinx:kotlinx-serialization-json", version = "1.13.0" }
 kotlin-serialization-xml = { module = "io.github.pdvrieze.xmlutil:serialization", version = "1.0.2.1" }
 kotlin-datetime = { module = "org.jetbrains.kotlinx:kotlinx-datetime", version = "0.8.0" }
+clikt = { module = "com.github.ajalt.clikt:clikt", version.ref = "clikt" }
 
 # Java
 android-desugar-jdk = { module = "com.android.tools:desugar_jdk_libs", version = "2.1.5" }
@@ -163,6 +166,7 @@ oonimkall-desktop-linux = { module = "org.ooni:oonimkall-linux", version.ref = "
 auto-launch = { module = "io.github.vinceglb:auto-launch", version = "0.9.0" }
 directories = { module = "dev.dirs:directories", version = "26" }
 pratanumandal-unique = { module = "tk.pratanumandal:unique4j", version = "1.4" }
+kotlinx-coroutines-core = { module = "org.jetbrains.kotlinx:kotlinx-coroutines-core", version = "1.11.0" }
 kotlinx-coroutines-swing = { module = "org.jetbrains.kotlinx:kotlinx-coroutines-swing", version = "1.11.0" }
 kotlinx-coroutines-test = { module = "org.jetbrains.kotlinx:kotlinx-coroutines-test", version = "1.11.0" }
 
