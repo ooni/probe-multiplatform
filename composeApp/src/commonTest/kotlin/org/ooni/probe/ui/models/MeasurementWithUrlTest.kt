@@ -1,7 +1,9 @@
-package org.ooni.probe.data.models
+package org.ooni.probe.ui.models
 
 import androidx.compose.ui.text.intl.Locale
 import org.ooni.probe.config.OrganizationConfig
+import org.ooni.probe.data.models.MeasurementModel
+import org.ooni.probe.data.models.MeasurementWithUrl
 import org.ooni.probe.shared.languageRegionString
 import org.ooni.testing.factories.MeasurementModelFactory
 import org.ooni.testing.factories.UrlModelFactory

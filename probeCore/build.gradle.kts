@@ -58,13 +58,25 @@ kotlin {
                 api(desktopNativeLibrary("passport"))
             }
         }
-        commonTest.dependencies {
-            implementation(kotlin("test"))
+        // Test fixtures (in-memory database/DataStore, fake engine bridge) live in
+        // src/*TestFixtures so :composeApp's tests compile them too. The model factories live in
+        // src/commonTestFactories: :composeApp compiles them into its main code instead, because
+        // the apps seed screenshot data with them (see its build file).
+        commonTest {
+            kotlin.srcDir("src/commonTestFactories/kotlin")
+            kotlin.srcDir("src/commonTestFixtures/kotlin")
+            dependencies {
+                implementation(kotlin("test"))
+                implementation(libs.kotlinx.coroutines.test)
+            }
+        }
+        iosTest {
+            kotlin.srcDir("src/iosTestFixtures/kotlin")
         }
         getByName("desktopTest") {
+            kotlin.srcDir("src/desktopTestFixtures/kotlin")
             dependencies {
                 implementation(libs.sqldelight.jvm)
-                implementation(libs.kotlinx.coroutines.test)
             }
         }
     }

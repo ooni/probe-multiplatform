@@ -1,7 +1,6 @@
 package org.ooni.probe.screenshots
 
 import androidx.compose.runtime.Composable
-import org.ooni.probe.data.models.title
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.graphics.toAwtImage
 import androidx.compose.ui.platform.LocalDensity
@@ -52,6 +51,7 @@ import org.ooni.probe.di.ComposeDependencies
 import org.ooni.probe.domain.credentials.AnonymousCredentialsHealth
 import org.ooni.probe.ui.dashboard.DashboardScreen
 import org.ooni.probe.ui.dashboard.DashboardViewModel
+import org.ooni.probe.ui.models.title
 import org.ooni.probe.ui.settings.credentials.AnonymousCredentialsScreen
 import org.ooni.probe.ui.settings.credentials.AnonymousCredentialsViewModel
 import org.ooni.probe.ui.theme.AppTheme

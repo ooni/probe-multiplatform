@@ -1,7 +1,5 @@
 package org.ooni.probe.ui.result
 
-import org.ooni.probe.data.models.title
-
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
@@ -17,6 +15,7 @@ import org.ooni.engine.models.labelRes
 import org.ooni.probe.data.models.MeasurementModel
 import org.ooni.probe.data.models.NetTest
 import org.ooni.probe.data.models.ResultItem
+import org.ooni.probe.ui.models.title
 import org.ooni.testing.factories.DescriptorFactory
 import org.ooni.testing.factories.MeasurementModelFactory
 import org.ooni.testing.factories.ResultModelFactory

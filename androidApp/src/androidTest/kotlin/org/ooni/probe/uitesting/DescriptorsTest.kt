@@ -156,7 +156,7 @@ class DescriptorsTest {
                 assertEquals("Testing", descriptor.name)
 
                 val test = descriptor.netTests.first()
-                assertTrue(preferences.isNetTestEnabled(descriptor, test, isAutoRun = true).first())
+                assertTrue(preferences.isNetTestEnabled(descriptor.descriptor, test, isAutoRun = true).first())
 
                 clickOnText("Android instrumented tests")
                 onNodeWithText(getString(Res.string.Dashboard_Runv2_Overview_UninstallLink))

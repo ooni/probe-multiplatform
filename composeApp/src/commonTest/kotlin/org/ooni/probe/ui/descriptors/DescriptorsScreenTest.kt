@@ -1,7 +1,5 @@
 package org.ooni.probe.ui.descriptors
 
-import org.ooni.probe.data.models.title
-
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.v2.runComposeUiTest
@@ -10,6 +8,7 @@ import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.navigationevent.compose.LocalNavigationEventDispatcherOwner
 import androidx.navigationevent.compose.rememberNavigationEventDispatcherOwner
 import org.ooni.probe.data.models.DescriptorType
+import org.ooni.probe.ui.models.title
 import org.ooni.testing.TestLifecycleOwner
 import org.ooni.testing.factories.DescriptorFactory
 import kotlin.test.Test

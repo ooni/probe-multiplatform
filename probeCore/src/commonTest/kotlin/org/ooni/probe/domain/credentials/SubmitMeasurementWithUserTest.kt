@@ -9,7 +9,6 @@ import org.ooni.passport.models.CredentialResponse
 import org.ooni.passport.models.PassportException
 import org.ooni.passport.models.PassportHttpResponse
 import org.ooni.passport.models.SubmitError
-import org.ooni.probe.config.OrganizationConfig
 import org.ooni.probe.data.models.MeasurementModel
 import org.ooni.probe.domain.SubmitMeasurement
 import org.ooni.testing.factories.ManifestFactory
@@ -39,8 +38,8 @@ class SubmitMeasurementWithUserTest {
             json = json,
         ),
         resolveSubmissionPolicy = ResolveSubmissionPolicy(),
-        ooniApiBaseUrl = OrganizationConfig.ooniApiBaseUrl,
-        ooniApiFallbackUrl = OrganizationConfig.ooniApiFallbackUrl,
+        ooniApiBaseUrl = OONI_API_BASE_URL,
+        ooniApiFallbackUrl = OONI_API_FALLBACK_URL,
         userAuthSubmit = { _, _, _, _, _ -> Success(response) },
         json = json,
         handleSubmitOutcome = { _, error -> onSubmitOutcome(error) },
@@ -63,8 +62,8 @@ class SubmitMeasurementWithUserTest {
                     json = json,
                 ),
                 resolveSubmissionPolicy = ResolveSubmissionPolicy(),
-                ooniApiBaseUrl = OrganizationConfig.ooniApiBaseUrl,
-                ooniApiFallbackUrl = OrganizationConfig.ooniApiFallbackUrl,
+                ooniApiBaseUrl = OONI_API_BASE_URL,
+                ooniApiFallbackUrl = OONI_API_FALLBACK_URL,
                 userAuthSubmit = { url, _, _, _, _ ->
                     calledUrls.add(url)
                     Success(
@@ -87,7 +86,7 @@ class SubmitMeasurementWithUserTest {
             val success = assertIs<Success<SubmitMeasurement.ResponseData>>(result)
             assertEquals(MeasurementModel.Uid("uid-123"), success.value.uid)
             assertEquals(
-                listOf("${OrganizationConfig.ooniApiBaseUrl}/api/v1/submit_measurement"),
+                listOf("${OONI_API_BASE_URL}/api/v1/submit_measurement"),
                 calledUrls,
             )
         }
@@ -109,12 +108,12 @@ class SubmitMeasurementWithUserTest {
                     json = json,
                 ),
                 resolveSubmissionPolicy = ResolveSubmissionPolicy(),
-                ooniApiBaseUrl = OrganizationConfig.ooniApiBaseUrl,
-                ooniApiFallbackUrl = OrganizationConfig.ooniApiFallbackUrl,
+                ooniApiBaseUrl = OONI_API_BASE_URL,
+                ooniApiFallbackUrl = OONI_API_FALLBACK_URL,
                 userAuthSubmit = { url, _, _, _, _ ->
                     calledUrls.add(url)
                     when {
-                        calledUrls.size == 1 && (OrganizationConfig.ooniApiBaseUrl != OrganizationConfig.ooniApiFallbackUrl) ->
+                        calledUrls.size == 1 && (OONI_API_BASE_URL != OONI_API_FALLBACK_URL) ->
                             Failure(PassportException.HttpClientError("Primary failed"))
                         calledUrls.size == 1 ->
                             Failure(PassportException.HttpClientError("Single call failed"))
@@ -137,7 +136,7 @@ class SubmitMeasurementWithUserTest {
 
             val result = subject(measurementData)
 
-            if (OrganizationConfig.ooniApiBaseUrl != OrganizationConfig.ooniApiFallbackUrl) {
+            if (OONI_API_BASE_URL != OONI_API_FALLBACK_URL) {
                 val success = assertIs<Success<SubmitMeasurement.ResponseData>>(result)
                 assertEquals(MeasurementModel.Uid("fallback-uid"), success.value.uid)
                 assertEquals(2, calledUrls.size)
@@ -253,3 +252,6 @@ class SubmitMeasurementWithUserTest {
             }
         }
 }
+
+private const val OONI_API_BASE_URL = "https://api.example.org"
+private const val OONI_API_FALLBACK_URL = "https://fallback.example.org"

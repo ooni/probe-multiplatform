@@ -123,7 +123,11 @@ kotlin {
                 }
             }
         }
+        val probeCoreSrc = project(":probeCore").projectDir.resolve("src")
         commonMain {
+            // The model factories from :probeCore's tests are part of the main code here: the apps
+            // use them, through DatabaseHelper, to seed screenshot data. Also visible to the tests.
+            kotlin.srcDir(probeCoreSrc.resolve("commonTestFactories/kotlin"))
             dependencies {
                 // `api` (not `implementation`) so the framework can `export(project(":probeCore"))`
                 // and expose probeCore's public API (passport/engine/domain types) to Swift.
@@ -180,14 +184,20 @@ kotlin {
             }
         }
         // Testing
-        commonTest.dependencies {
-            implementation(kotlin("test"))
-            implementation(libs.compose.ui.test)
+        // Shared test fixtures from :probeCore (in-memory database/DataStore, fake engine
+        // bridge), compiled into this module's tests as well.
+        commonTest {
+            kotlin.srcDir(probeCoreSrc.resolve("commonTestFixtures/kotlin"))
+            dependencies {
+                implementation(kotlin("test"))
+                implementation(libs.compose.ui.test)
+            }
+        }
+        iosTest {
+            kotlin.srcDir(probeCoreSrc.resolve("iosTestFixtures/kotlin"))
         }
         val desktopTest by getting {
-            // The desktop target keeps only the commonTest expect/actual fixture
-            // actuals (in-memory DB / DataStore / SecureStorage); these need the
-            // JVM SQLDelight + DataStore drivers on the test classpath.
+            kotlin.srcDir(probeCoreSrc.resolve("desktopTestFixtures/kotlin"))
             dependencies {
                 implementation(libs.sqldelight.jvm)
                 implementation(libs.kotlinx.coroutines.test)

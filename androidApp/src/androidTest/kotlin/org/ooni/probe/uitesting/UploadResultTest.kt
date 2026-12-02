@@ -1,5 +1,6 @@
 package org.ooni.probe.uitesting
 
+import org.ooni.probe.ui.models.title
 import androidx.compose.ui.test.isDisplayed
 import androidx.compose.ui.test.isNotDisplayed
 import androidx.compose.ui.test.junit4.v2.createEmptyComposeRule

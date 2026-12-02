@@ -131,6 +131,15 @@ simulator:
 ./gradlew :probeCore:desktopTest :composeApp:desktopTest
 ```
 
+Test fixtures shared by both modules (in-memory database and DataStore, a fake engine bridge) live
+in `probeCore/src/{common,desktop,ios}TestFixtures`. Both modules add those folders to their test
+source sets with `kotlin.srcDir(...)`, so a fixture is written once and compiled into each module's
+tests.
+
+The model factories live in `probeCore/src/commonTestFactories`. `probeCore` compiles them into its
+tests; `composeApp` compiles them into its main code, because the apps use them (through
+`DatabaseHelper`) to seed data for the store screenshots.
+
 The Kotlin Multiplatform library modules share their opt-ins (`sharedOptIns`), test task setup
 (`configureTestTasks()`) and per-OS desktop native libraries (`desktopNativeLibrary(...)`) through
 helpers in `buildSrc/src/main/kotlin/BuildUtils.kt`, and their dependencies through version

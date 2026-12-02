@@ -76,21 +76,23 @@ jobs:
         uses: ./.github/actions/setup
 
       - name: Run common tests
-        run: ./gradlew copyBrandingToCommonResources :composeApp:desktopTest -Porganization=${{ matrix.organization }}
+        run: ./gradlew copyBrandingToCommonResources :probeCore:desktopTest :composeApp:desktopTest -Porganization=${{ matrix.organization }}
 
       - name: Publish Test Summary
         if: always()
         uses: ./.github/actions/publish-test-summary
         with:
           title: 'Common Tests Summary (${{ matrix.organization }})'
-          results_dirs: 'composeApp/build/test-results/desktopTest'
+          results_dirs: 'probeCore/build/test-results/desktopTest,composeApp/build/test-results/desktopTest'
 
       - name: Uploads test reports
         uses: actions/upload-artifact@v7
         if: failure()
         with:
           name: common-tests-report-${{ matrix.organization }}
-          path: composeApp/build/reports/tests/desktopTest/
+          path: |
+            probeCore/build/reports/tests/desktopTest/
+            composeApp/build/reports/tests/desktopTest/
           retention-days: 7
 
   build-android:

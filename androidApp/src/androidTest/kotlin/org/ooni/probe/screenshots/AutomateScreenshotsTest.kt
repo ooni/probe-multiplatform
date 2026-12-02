@@ -1,5 +1,6 @@
 package org.ooni.probe.screenshots
 
+import org.ooni.probe.ui.models.title
 import androidx.compose.ui.test.isDisplayed
 import androidx.compose.ui.test.isNotDisplayed
 import androidx.compose.ui.test.junit4.v2.createEmptyComposeRule
@@ -49,7 +50,7 @@ import org.junit.runner.RunWith
 import org.junit.runners.model.Statement
 import org.ooni.probe.data.models.OoniTest
 import org.ooni.probe.data.models.SettingsKey
-import org.ooni.probe.data.models.getCurrent
+import org.ooni.probe.ui.models.getCurrent
 import org.ooni.probe.uitesting.helpers.checkTextAnywhereInsideWebView
 import org.ooni.probe.uitesting.helpers.clickOnContentDescription
 import org.ooni.probe.uitesting.helpers.clickOnTag

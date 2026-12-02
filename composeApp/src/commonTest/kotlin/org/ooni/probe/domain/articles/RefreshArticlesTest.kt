@@ -8,8 +8,8 @@ import org.ooni.engine.models.Failure
 import org.ooni.engine.models.Success
 import org.ooni.passport.models.PassportException
 import org.ooni.probe.data.models.ArticleModel
-import org.ooni.probe.data.models.ArticlesRefreshState
 import org.ooni.probe.data.models.SettingsKey
+import org.ooni.probe.ui.models.ArticlesRefreshState
 import org.ooni.testing.factories.ArticleModelFactory
 import kotlin.test.Test
 import kotlin.test.assertEquals

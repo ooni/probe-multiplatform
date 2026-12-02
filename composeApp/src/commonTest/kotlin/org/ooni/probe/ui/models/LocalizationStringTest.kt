@@ -1,4 +1,4 @@
-package org.ooni.probe.data.models
+package org.ooni.probe.ui.models
 
 import kotlin.test.Test
 import kotlin.test.assertEquals
