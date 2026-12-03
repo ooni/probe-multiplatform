@@ -50,6 +50,7 @@ import org.ooni.probe.data.models.PlatformAction
 import org.ooni.probe.data.models.PreferenceCategoryKey
 import org.ooni.probe.data.models.ResultModel
 import org.ooni.probe.data.models.RunSpecification
+import org.ooni.probe.data.models.SettingsKey
 import org.ooni.probe.data.repositories.AppReviewRepository
 import org.ooni.probe.data.repositories.ArticleRepository
 import org.ooni.probe.data.repositories.MeasurementRepository
@@ -104,6 +105,7 @@ import org.ooni.probe.domain.credentials.GetAnonymousCredentialsHealth
 import org.ooni.probe.domain.credentials.GetCredential
 import org.ooni.probe.domain.credentials.GetManifest
 import org.ooni.probe.domain.credentials.HandleSubmitOutcome
+import org.ooni.probe.domain.credentials.MigrateCredential
 import org.ooni.probe.domain.credentials.PrepareAnonymousCredentials
 import org.ooni.probe.domain.credentials.RegisterUser
 import org.ooni.probe.domain.credentials.ResolveSubmissionPolicy
@@ -505,13 +507,24 @@ class Dependencies(
             retrieveManifest = retrieveManifest::invoke,
         )
     }
+    private val migrateCredential by lazy {
+        MigrateCredential(
+            userAuthMigrateCredential = passportBridge::userAuthMigrateCredential,
+            setCredential = setCredential::invoke,
+            backgroundContext = backgroundContext,
+        )
+    }
     val prepareAnonymousCredentials by lazy {
         PrepareAnonymousCredentials(
             getManifest = getManifest::invoke,
             retrieveManifest = retrieveManifest::invoke,
             getCredential = getCredential::invoke,
             registerUser = registerUser::invoke,
+            migrateCredential = migrateCredential::invoke,
+            clearCredential = clearCredential::invoke,
+            clearManifest = { preferenceRepository.setValueByKey(SettingsKey.MANIFEST, null) },
             backgroundContext = backgroundContext,
+            getProtocolVersion = passportBridge::getProtocolVersion,
         )
     }
     private val getFallbackUrls by lazy {

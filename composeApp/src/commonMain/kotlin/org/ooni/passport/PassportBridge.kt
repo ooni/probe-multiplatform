@@ -11,6 +11,7 @@ interface PassportBridge :
     PassportGet,
     PassportAuthRegister,
     PassportAuthSubmit,
+    PassportAuthMigrateCredential,
     PassportGetProbeId,
     PassportGetProtocolVersion,
     PassportPost {
@@ -49,6 +50,11 @@ interface PassportBridge :
         timeout: Float?,
         credentialConfig: SubmitCredentialConfig?,
     ): Result<CredentialResponse, PassportException>
+
+    override fun userAuthMigrateCredential(
+        credential: String,
+        publicParams: String,
+    ): Result<String, PassportException>
 
     override fun getProbeId(
         credentialB64: String,
@@ -108,6 +114,13 @@ fun interface PassportAuthSubmit {
     ): Result<CredentialResponse, PassportException>
 }
 
+fun interface PassportAuthMigrateCredential {
+    fun userAuthMigrateCredential(
+        credential: String,
+        publicParams: String,
+    ): Result<String, PassportException>
+}
+
 fun interface PassportGetProbeId {
     fun getProbeId(
         credentialB64: String,
@@ -117,5 +130,8 @@ fun interface PassportGetProbeId {
 }
 
 fun interface PassportGetProtocolVersion {
+    /**
+     * Sematic version string
+     */
     fun getProtocolVersion(): String
 }
