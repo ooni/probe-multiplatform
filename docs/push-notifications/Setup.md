@@ -217,23 +217,44 @@ Then:
 
 ### CI
 
-Add the values as repository secrets and pass them as environment variables to the Gradle steps
-that build the `full` flavor (for example in `publish_android_on_google_play.yml`):
+Add four repository secrets. The `OONI_` prefix avoids a clash with the existing
+`FIREBASE_APP_ID` secret, which holds the Firebase App Distribution app ids.
+
+| Secret                      | Value                                     |
+|-----------------------------|-------------------------------------------|
+| `OONI_FIREBASE_API_KEY`     | `firebaseApiKey`                          |
+| `OONI_FIREBASE_PROJECT_ID`  | `firebaseProjectId`                       |
+| `OONI_FIREBASE_SENDER_ID`   | `firebaseSenderId`                        |
+| `OONI_FIREBASE_APP_ID`      | `firebaseAppId` (release app)             |
+
+The workflows pass them to Gradle as environment variables:
 
 ```yaml
 env:
-  FIREBASE_API_KEY: ${{ secrets.FIREBASE_API_KEY }}
-  FIREBASE_PROJECT_ID: ${{ secrets.FIREBASE_PROJECT_ID }}
-  FIREBASE_SENDER_ID: ${{ secrets.FIREBASE_SENDER_ID }}
-  FIREBASE_APP_ID: ${{ secrets.FIREBASE_APP_ID }}
+  FIREBASE_API_KEY: ${{ secrets.OONI_FIREBASE_API_KEY }}
+  FIREBASE_PROJECT_ID: ${{ secrets.OONI_FIREBASE_PROJECT_ID }}
+  FIREBASE_SENDER_ID: ${{ secrets.OONI_FIREBASE_SENDER_ID }}
+  FIREBASE_APP_ID: ${{ secrets.OONI_FIREBASE_APP_ID }}
 ```
 
-Do not add them to F-Droid, Huawei or DW workflows. Those builds do not use them.
+Where they are used:
+
+| Workflow                              | Job / step                  | Firebase values | Why                                                        |
+|---------------------------------------|-----------------------------|-----------------|------------------------------------------------------------|
+| `publish_android_on_google_play.yml`  | OONI Probe *Publish*        | yes             | Google Play release.                                       |
+| `validate.yml`                        | *Build Android*             | yes             | Release APK for Firebase App Distribution testers. Ignored for `dw`. Empty on fork PRs, so the feature is hidden there. |
+| `publish_android_on_huawei.yml`       | *Publish to Huawei AppGallery* | **no**       | Huawei devices often lack Google Play services, so the feature stays hidden. |
+| `run_android_instrumented_tests.yml`  | all                         | no              | Debug builds for tests. The feature is hidden.             |
+| F-Droid and DW builds                 | —                           | no              | Firebase is not included.                                  |
 
 ### Check that other builds stay Firebase-free
 
-Flavor code is selected from the Gradle task names, so include a real flavor task in the same
-command:
+CI runs this on every pull request: the *Android Push Isolation* job in `validate.yml` fails if
+Firebase or Google Play libraries reach the F-Droid, xperimental or DW builds, or if
+`firebase-messaging` is missing from the OONI `full` build.
+
+To check locally, include a real flavor task in the same command, because flavor code is
+selected from the Gradle task names:
 
 ```sh
 # F-Droid: must print nothing
