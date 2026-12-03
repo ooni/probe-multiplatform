@@ -123,6 +123,8 @@ android-app-update = { module = "com.google.android.play:app-update-ktx", versio
 
 # In-App Review
 android-app-review = { module = "com.google.android.play:review-ktx", version = "2.0.2" }
+# Push notifications: only for the Android "full" flavor of OONI Probe (see androidApp/build.gradle.kts)
+firebase-messaging = { module = "com.google.firebase:firebase-messaging", version = "26.0.1" }
 
 # Android Testing
 android-test-core = { module = "androidx.test:core", version = "1.7.0" }

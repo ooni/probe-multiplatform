@@ -217,6 +217,10 @@
     <string name="Settings_Websites_Categories_Description">%1$s categories enabled</string>
     <string name="Settings_Privacy_Label">Privacy</string>
     <string name="Settings_Privacy_SendCrashReports">Send crash reports</string>
+    <!-- Settings switch to opt in to push notifications sent by OONI. -->
+    <string name="Settings_Privacy_PushNotifications">Receive OONI announcements</string>
+    <!-- "Firebase Cloud Messaging" is a Google service name and should not be translated. -->
+    <string name="Settings_Privacy_PushNotifications_Description">Get occasional notifications from OONI, for example to ask you to test websites during censorship events. This uses Google's Firebase Cloud Messaging and shares your country and app language with Google as notification topics.</string>
     <string name="Settings_AnonymousCredentials_Label">Anonymous credentials</string>
     <string name="Settings_AnonymousCredentials_Description">Anonymous credentials help OONI authenticate published measurements without creating an account or revealing who you are.</string>
     <string name="Settings_AnonymousCredentials_Status_Loading">Checking credential status…</string>
@@ -472,6 +476,8 @@
     <string name="Notification_ChannelName">Testing</string>
     <!--  Android notification channel name. It refers to checking for multiple Link Updates. -->
     <string name="Notification_UpdateChannelName">Link Updates</string>
+    <!-- Android notification channel name for messages sent by OONI (push notifications). -->
+    <string name="Notification_AnnouncementsChannelName">OONI announcements</string>
     <string name="Notification_StopTest">Stop test</string>
 
     <string name="Common_Back">Back</string>
