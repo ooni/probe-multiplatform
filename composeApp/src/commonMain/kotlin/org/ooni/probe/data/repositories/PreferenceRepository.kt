@@ -95,12 +95,14 @@ class PreferenceRepository(
             SettingsKey.LANGUAGE_SETTING,
             SettingsKey.LAST_RUN_DISMISSED,
             SettingsKey.MANIFEST,
+            SettingsKey.PUSH_SEEN_MESSAGE_IDS,
             -> PreferenceKey.StringKey(stringPreferencesKey(preferenceKey))
 
             SettingsKey.CHOSEN_WEBSITES,
             SettingsKey.PROXIES_CUSTOM,
             SettingsKey.DESCRIPTOR_SECTIONS_COLLAPSED,
             SettingsKey.DISABLED_TESTS,
+            SettingsKey.PUSH_SUBSCRIBED_TOPICS,
             -> PreferenceKey.StringSetKey(stringSetPreferencesKey(preferenceKey))
 
             else -> PreferenceKey.BooleanKey(booleanPreferencesKey(preferenceKey))

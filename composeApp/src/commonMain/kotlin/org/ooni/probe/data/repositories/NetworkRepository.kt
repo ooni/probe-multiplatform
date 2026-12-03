@@ -3,6 +3,7 @@ package org.ooni.probe.data.repositories
 import app.cash.sqldelight.coroutines.asFlow
 import app.cash.sqldelight.coroutines.mapToList
 import app.cash.sqldelight.coroutines.mapToOne
+import app.cash.sqldelight.coroutines.mapToOneOrNull
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.withContext
@@ -56,6 +57,14 @@ class NetworkRepository(
             .asFlow()
             .mapToList(backgroundContext)
             .map { list -> list.map { it.toModel() } }
+
+    /** Network of the most recent result, even when that network was first seen long ago. */
+    fun observeLatestUsed(): Flow<NetworkModel?> =
+        database.networkQueries
+            .selectLatestUsed()
+            .asFlow()
+            .mapToOneOrNull(backgroundContext)
+            .map { it?.toModel() }
 
     suspend fun latest(): NetworkModel? =
         withContext(backgroundContext) {
