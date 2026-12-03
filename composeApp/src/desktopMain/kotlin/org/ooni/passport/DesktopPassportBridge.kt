@@ -13,6 +13,7 @@ import uniffi.ooniprobe.KeyValue
 import uniffi.ooniprobe.OoniException
 import uniffi.ooniprobe.clientGet
 import uniffi.ooniprobe.clientPost
+import uniffi.ooniprobe.userauthMigrateCredential
 import uniffi.ooniprobe.userauthRegister
 import uniffi.ooniprobe.userauthSubmit
 
@@ -115,6 +116,19 @@ class DesktopPassportBridge : PassportBridge {
                 credentialConfig = credentialConfig?.toUniffi(),
             )
             Success(result.toPassport())
+        } catch (e: OoniException) {
+            Failure(e.toPassport())
+        } catch (e: Throwable) {
+            Failure(PassportException.Other(e.message))
+        }
+
+    override fun userAuthMigrateCredential(
+        credential: String,
+        publicParams: String,
+    ): Result<String, PassportException> =
+        try {
+            val result = userauthMigrateCredential(credential, publicParams)
+            Success(result)
         } catch (e: OoniException) {
             Failure(e.toPassport())
         } catch (e: Throwable) {
