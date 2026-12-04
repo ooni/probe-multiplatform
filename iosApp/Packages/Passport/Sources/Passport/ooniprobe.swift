@@ -1249,6 +1249,15 @@ public func protocolVersion() -> String {
     })
 }
 
+public func userauthMigrateCredential(credential: String, publicParams: String) throws -> String {
+    return try FfiConverterString.lift(rustCallWithError(FfiConverterTypeOoniError.lift) {
+        uniffi_passport_fn_func_userauth_migrate_credential(
+            FfiConverterString.lower(credential),
+            FfiConverterString.lower(publicParams), $0
+        )
+    })
+}
+
 public func userauthRegister(url: String, publicParams: String, manifestVersion: String, headers: [KeyValue]?, proxy: String?, timeout: Float?, userAgent: String?) throws -> CredentialResult {
     return try FfiConverterTypeCredentialResult.lift(rustCallWithError(FfiConverterTypeOoniError.lift) {
         uniffi_passport_fn_func_userauth_register(
@@ -1308,6 +1317,9 @@ private var initializationResult: InitializationResult = {
         return InitializationResult.apiChecksumMismatch
     }
     if uniffi_passport_checksum_func_protocol_version() != 14287 {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if uniffi_passport_checksum_func_userauth_migrate_credential() != 17369 {
         return InitializationResult.apiChecksumMismatch
     }
     if uniffi_passport_checksum_func_userauth_register() != 48505 {
