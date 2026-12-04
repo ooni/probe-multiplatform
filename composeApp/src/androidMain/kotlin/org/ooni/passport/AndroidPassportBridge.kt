@@ -115,6 +115,19 @@ class AndroidPassportBridge : PassportBridge {
             Failure(PassportException.Other(e.message))
         }
 
+    override fun userAuthMigrateCredential(
+        credential: String,
+        publicParams: String,
+    ): Result<String, PassportException> =
+        try {
+            val result = uniffi.ooniprobe.userauthMigrateCredential(credential, publicParams)
+            Success(result)
+        } catch (e: OoniException) {
+            Failure(e.toPassport())
+        } catch (e: Throwable) {
+            Failure(PassportException.Other(e.message))
+        }
+
     override fun getProbeId(
         credentialB64: String,
         probeAsn: String,
