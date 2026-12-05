@@ -280,13 +280,28 @@ platform :ios do
     desc " * **`project_slug`**: Sentry project slug"
     desc ""
     lane :sentry_upload_debug_symbols do |options|
+        max_attempts = 3
+        attempt = 1
 
-        sentry_debug_files_upload(
-            auth_token: options[:auth_token],
-            org_slug: options[:org_slug],
-            project_slug: options[:project_slug],
-            path: options[:path] || '.'
-        )
+        begin
+            sentry_debug_files_upload(
+                auth_token: options[:auth_token],
+                org_slug: options[:org_slug],
+                project_slug: options[:project_slug],
+                path: options[:path] || '.'
+            )
+        rescue => e
+            if attempt < max_attempts
+                delay = attempt * 30
+                UI.important("Sentry upload attempt #{attempt} failed (#{e.message}), retrying in #{delay}s")
+                sleep(delay)
+                attempt += 1
+                retry
+            end
+            # A failed symbol upload must not fail an otherwise good build.
+            # Upload the dSYMs again by hand from the archive if this happens.
+            UI.error("Sentry upload failed after #{max_attempts} attempts: #{e.message}")
+        end
     end
 end
 
