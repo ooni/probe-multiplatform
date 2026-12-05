@@ -124,4 +124,36 @@ cd $CI_PRIMARY_REPOSITORY_PATH # change working directory to the root of your cl
 
 echo "organization=${ORGANIZATION}" >> gradle.properties
 
+# Xcode Cloud drops Gradle connections after a while ("No route to host",
+# "Connection reset by peer"). Force IPv4 and one connection at a time.
+# Slower, but builds succeed: https://slack-chats.kotlinlang.org/t/26788882
+cat >> gradle.properties <<'EOF'
+systemProp.java.net.preferIPv4Stack=true
+systemProp.java.net.preferIPv6Addresses=false
+org.gradle.parallel=false
+org.gradle.tooling.parallel=false
+org.gradle.workers.max=1
+EOF
+
 ./gradlew copyBrandingToCommonResources -Porganization=$ORGANIZATION
+
+# Run a command up to 3 times, waiting longer between each attempt.
+# Xcode Cloud runners sometimes lose network access for a short time.
+retry() {
+    attempt=1
+    max_attempts=3
+    until "$@"; do
+        if [ $attempt -ge $max_attempts ]; then
+            echo " - Failed after ${attempt} attempts: $*"
+            return 1
+        fi
+        delay=$((attempt * 30))
+        echo " - Attempt ${attempt} failed, retrying in ${delay}s: $*"
+        sleep $delay
+        attempt=$((attempt + 1))
+    done
+}
+
+# Prebuild so Gradle dependencies are cached: xcodebuild archive cannot reach Maven Central.
+echo "\nPrebuild iOS release framework"
+retry ./gradlew :composeApp:linkReleaseFrameworkIosArm64 -Porganization=$ORGANIZATION
