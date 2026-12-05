@@ -43,3 +43,5 @@ certificates/*.pem
 
 *.dmg
 *.rss
+.swiftpm-locks/
+iosApp/

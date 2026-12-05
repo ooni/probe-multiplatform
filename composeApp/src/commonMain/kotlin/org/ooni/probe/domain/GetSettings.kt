@@ -33,6 +33,8 @@ import ooniprobe.composeapp.generated.resources.Settings_AutomatedTesting_RunAut
 import ooniprobe.composeapp.generated.resources.Settings_Language_Label
 import ooniprobe.composeapp.generated.resources.Settings_Legacy_Storage
 import ooniprobe.composeapp.generated.resources.Settings_Privacy_Label
+import ooniprobe.composeapp.generated.resources.Settings_Privacy_PushNotifications
+import ooniprobe.composeapp.generated.resources.Settings_Privacy_PushNotifications_Description
 import ooniprobe.composeapp.generated.resources.Settings_Privacy_SendCrashReports
 import ooniprobe.composeapp.generated.resources.Settings_Proxy_Label
 import ooniprobe.composeapp.generated.resources.Settings_Results_DeleteOldResults
@@ -87,6 +89,7 @@ class GetSettings(
     private val clearStorage: suspend (Boolean) -> Unit,
     val observeStorageUsed: () -> Flow<Long>,
     private val supportsCrashReporting: Boolean,
+    private val supportsPushNotifications: Boolean = false,
     private val knownNetworkType: Boolean,
     private val knownBatteryState: Boolean,
     private val languageSupport: LanguageSupport,
@@ -122,6 +125,7 @@ class GetSettings(
                 deleteOldResultsThreshold = preferences[SettingsKey.DELETE_OLD_RESULTS_THRESHOLD] as? Int,
                 storageUsed = storageUsed,
                 supportsCrashReporting = supportsCrashReporting,
+                supportsPushNotifications = supportsPushNotifications,
                 hasDonations = hasDonations,
                 isCleanUpRequired = isCleanUpRequired,
             )
@@ -137,6 +141,7 @@ class GetSettings(
         deleteOldResultsThreshold: Int?,
         storageUsed: Long,
         supportsCrashReporting: Boolean,
+        supportsPushNotifications: Boolean,
         hasDonations: Boolean,
         isCleanUpRequired: Boolean,
     ): List<SettingsCategoryItem> =
@@ -246,7 +251,7 @@ class GetSettings(
                     )
                 },
             ),
-            if (supportsCrashReporting) {
+            if (supportsCrashReporting || supportsPushNotifications) {
                 SettingsCategoryItem(
                     icon = Res.drawable.privacy,
                     title = Res.string.Settings_Privacy_Label,
@@ -258,6 +263,21 @@ class GetSettings(
                                     title = Res.string.Settings_Privacy_SendCrashReports,
                                     key = SettingsKey.SEND_CRASH,
                                     type = PreferenceItemType.SWITCH,
+                                ),
+                            )
+                        }
+                        if (supportsPushNotifications) {
+                            add(
+                                SettingsItem(
+                                    title = Res.string.Settings_Privacy_PushNotifications,
+                                    key = SettingsKey.PUSH_NOTIFICATIONS_ENABLED,
+                                    type = PreferenceItemType.SWITCH,
+                                    supportingContent = {
+                                        Text(
+                                            stringResource(Res.string.Settings_Privacy_PushNotifications_Description),
+                                            style = MaterialTheme.typography.labelLarge,
+                                        )
+                                    },
                                 ),
                             )
                         }

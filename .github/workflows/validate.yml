@@ -128,6 +128,11 @@ jobs:
       - name: Build release Android APK
         env:
           SENTRY_AUTH_TOKEN: ${{ secrets.SENTRY_AUTH_TOKEN }}
+          # Push notifications (OONI full flavor only). Ignored for dw. Missing values (fork PRs) hide the feature.
+          FIREBASE_API_KEY: ${{ secrets.OONI_FIREBASE_API_KEY }}
+          FIREBASE_PROJECT_ID: ${{ secrets.OONI_FIREBASE_PROJECT_ID }}
+          FIREBASE_SENDER_ID: ${{ secrets.OONI_FIREBASE_SENDER_ID }}
+          FIREBASE_APP_ID: ${{ secrets.OONI_FIREBASE_APP_ID }}
         run: ./gradlew copyBrandingToCommonResources assembleFullRelease -Porganization=${{ matrix.organization }}
 
       - name: Upload APK artifacts
@@ -164,6 +169,43 @@ jobs:
 
       - name: Build Android Test APK
         run: ./gradlew copyBrandingToCommonResources assemble${{ matrix.license }}DebugAndroidTest -Porganization=${{ matrix.organization }}
+
+  android-push-isolation:
+    name: Android Push Isolation
+    runs-on: ubuntu-latest
+
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Setup
+        uses: ./.github/actions/setup
+
+      # Flavor code in :composeApp is selected from the Gradle task names, so each check runs a
+      # real pre<Variant>Build task together with the dependencies report.
+      - name: Check Firebase only ships in OONI full
+        run: |
+          check() {
+            local name=$1 organization=$2 task=$3 variant=$4 pattern=$5 expected=$6
+            local file="deps-$name.txt"
+            ./gradlew -q -Porganization=$organization \
+              :androidApp:pre${task}ReleaseBuild \
+              :androidApp:dependencies --configuration ${variant}ReleaseRuntimeClasspath > "$file"
+            if ! grep -q "kotlin-stdlib" "$file"; then
+              echo "::error::$name: empty dependency report"; exit 1
+            fi
+            local found=$(grep -c -i -E "$pattern" "$file" || true)
+            if [ "$expected" = "none" ] && [ "$found" != "0" ]; then
+              echo "::error::$name must not include $pattern"; grep -i -E "$pattern" "$file" | sort -u; exit 1
+            fi
+            if [ "$expected" = "some" ] && [ "$found" = "0" ]; then
+              echo "::error::$name must include $pattern"; exit 1
+            fi
+            echo "$name: OK"
+          }
+          check fdroid      ooni Fdroid      fdroid      'com\.google\.(firebase|android\.gms|android\.play)' none
+          check xperimental ooni Xperimental xperimental 'com\.google\.firebase' none
+          check dw-full     dw   Full        full        'com\.google\.firebase' none
+          check ooni-full   ooni Full        full        'com\.google\.firebase:firebase-messaging' some
 
   build-ios:
     name: Build iOS

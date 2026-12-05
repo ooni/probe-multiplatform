@@ -26,6 +26,8 @@ jobs:
 
       - name: Publish to Huawei AppGallery
         env:
+          # No FIREBASE_* values on purpose: Huawei devices often lack Google Play services, so
+          # push notifications stay hidden in this build.
           ANDROID_KEYSTORE_FILE: upload-keystore.jks
           ANDROID_KEYSTORE_PASSWORD: ${{ secrets.OONI_ANDROID_KEYSTORE_PASSWORD }}
           ANDROID_KEY_PASSWORD: ${{ secrets.OONI_ANDROID_KEYSTORE_PASSWORD }}
