@@ -37,6 +37,8 @@ class DescriptorsViewModel(
     private val _state = MutableStateFlow(State(canPullToRefresh = canPullToRefresh))
     val state = _state.asStateFlow()
 
+    private val filterText = MutableStateFlow<String?>(null)
+
     init {
         observeDescriptorUpdateState()
             .onEach { updates ->
@@ -51,10 +53,14 @@ class DescriptorsViewModel(
         combine(
             getTestDescriptors(),
             getPreference(SettingsKey.DESCRIPTOR_SECTIONS_COLLAPSED),
-        ) { tests, collapsedSectionsPreference ->
-            val collapsedSections = collapsedSectionsPreference.toCollapsedSections()
-            val sections = tests.groupByType(collapsedSections).filter { it.descriptors.any() }
-            _state.update { it.copy(sections = sections) }
+            filterText,
+        ) { tests, collapsedSectionsPreference, filterText ->
+            val items = buildListItems(
+                descriptors = tests,
+                collapsedSections = collapsedSectionsPreference.toCollapsedSections(),
+                filterText = filterText,
+            )
+            _state.update { it.copy(items = items, filterText = filterText) }
         }.launchIn(viewModelScope)
 
         events
@@ -98,17 +104,17 @@ class DescriptorsViewModel(
 
         events
             .filterIsInstance<Event.FilterClicked>()
-            .onEach { _state.update { it.copy(filterText = "") } }
+            .onEach { filterText.value = "" }
             .launchIn(viewModelScope)
 
         events
             .filterIsInstance<Event.FilterTextChanged>()
-            .onEach { event -> _state.update { it.copy(filterText = event.text) } }
+            .onEach { event -> filterText.value = event.text }
             .launchIn(viewModelScope)
 
         events
             .filterIsInstance<Event.CloseFilterClicked>()
-            .onEach { _state.update { it.copy(filterText = null) } }
+            .onEach { filterText.value = null }
             .launchIn(viewModelScope)
     }
 
@@ -120,10 +126,9 @@ class DescriptorsViewModel(
         val collapsedSections = getPreference(SettingsKey.DESCRIPTOR_SECTIONS_COLLAPSED)
             .first()
             .toCollapsedSections()
-        val newCollapsedSections = if (collapsedSections.contains(type)) {
-            collapsedSections - type
-        } else {
-            collapsedSections + type
+        val newCollapsedSections = when {
+            collapsedSections.contains(type) -> collapsedSections - type
+            else -> collapsedSections + type
         }
         setPreference(
             SettingsKey.DESCRIPTOR_SECTIONS_COLLAPSED,
@@ -131,26 +136,12 @@ class DescriptorsViewModel(
         )
     }
 
-    private fun List<DescriptorItem>.groupByType(collapsedSections: List<DescriptorType>) =
-        listOf(
-            DescriptorSection(
-                type = DescriptorType.Installed,
-                descriptors = filter { !it.isDefault() },
-                isCollapsed = collapsedSections.contains(DescriptorType.Installed),
-            ),
-            DescriptorSection(
-                type = DescriptorType.Default,
-                descriptors = filter { it.isDefault() },
-                isCollapsed = collapsedSections.contains(DescriptorType.Default),
-            ),
-        )
-
     private fun Any?.toCollapsedSections() =
         @Suppress("UNCHECKED_CAST")
-        (this as? Set<String>)?.mapNotNull { DescriptorType.fromKey(it) }.orEmpty()
+        (this as? Set<String>)?.mapNotNull { DescriptorType.fromKey(it) }.orEmpty().toSet()
 
     data class State(
-        val sections: List<DescriptorSection> = emptyList(),
+        val items: List<ListItem> = emptyList(),
         val availableUpdates: List<DescriptorItem> = emptyList(),
         val descriptorsUpdateOperationState: DescriptorUpdateOperationState = DescriptorUpdateOperationState.Idle,
         val canPullToRefresh: Boolean = true,
@@ -160,10 +151,25 @@ class DescriptorsViewModel(
             get() = descriptorsUpdateOperationState == DescriptorUpdateOperationState.FetchingUpdates
 
         val isFiltering get() = filterText != null
+    }
 
-        val areDescriptorsTitlesVisible: Boolean get() = !isFiltering && sections.size > 1
+    sealed interface ListItem {
+        val key: String
 
-        val areDescriptorsCollapsable: Boolean get() = areDescriptorsTitlesVisible
+        data class SectionTitle(
+            val type: DescriptorType,
+            val isCollapsed: Boolean,
+        ) : ListItem {
+            override val key get() = "section-${type.key}"
+        }
+
+        data class Descriptor(
+            val item: DescriptorItem,
+            val isFirst: Boolean,
+            val isLast: Boolean,
+        ) : ListItem {
+            override val key get() = "descriptor-${item.descriptor.id.value}"
+        }
     }
 
     sealed interface Event {
@@ -196,9 +202,57 @@ class DescriptorsViewModel(
         data object CloseFilterClicked : Event
     }
 
-    data class DescriptorSection(
-        val type: DescriptorType,
-        val descriptors: List<DescriptorItem>,
-        val isCollapsed: Boolean = false,
-    )
+    companion object {
+        fun buildListItems(
+            descriptors: List<DescriptorItem>,
+            collapsedSections: Set<DescriptorType>,
+            filterText: String?,
+        ): List<ListItem> {
+            val sections = descriptors
+                .filter { it.matches(filterText) }
+                .groupBy {
+                    when {
+                        it.isDefault() -> DescriptorType.Default
+                        else -> DescriptorType.Installed
+                    }
+                }
+            val orderedSections = listOf(DescriptorType.Installed, DescriptorType.Default)
+                .mapNotNull { type -> sections[type]?.let { type to it } }
+
+            val showTitles = filterText == null && orderedSections.size > 1
+            return when {
+                showTitles -> {
+                    orderedSections.flatMap { (type, sectionDescriptors) ->
+                        val isCollapsed = collapsedSections.contains(type)
+                        buildList {
+                            add(ListItem.SectionTitle(type, isCollapsed))
+                            if (!isCollapsed) {
+                                addAll(sectionDescriptors.toDescriptorListItems())
+                            }
+                        }
+                    }
+                }
+                 else -> {
+                     // Without titles, all descriptors are shown as a single group
+                     orderedSections.flatMap { it.second }.toDescriptorListItems()
+                 }
+            }
+        }
+
+        private fun List<DescriptorItem>.toDescriptorListItems() =
+            mapIndexed { index, item ->
+                ListItem.Descriptor(
+                    item = item,
+                    isFirst = index == 0,
+                    isLast = index == lastIndex,
+                )
+            }
+
+        private fun DescriptorItem.matches(filter: String?): Boolean {
+            if (filter == null) return true
+            val query = filter.trim()
+            return title().contains(query, ignoreCase = true) ||
+                shortDescription()?.contains(query, ignoreCase = true) == true
+        }
+    }
 }
