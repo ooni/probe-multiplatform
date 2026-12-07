@@ -51,7 +51,6 @@ import org.ooni.probe.data.models.PlatformAction
 import org.ooni.probe.data.models.PreferenceCategoryKey
 import org.ooni.probe.data.models.ResultModel
 import org.ooni.probe.data.models.RunSpecification
-import org.ooni.probe.data.models.SettingsKey
 import org.ooni.probe.data.repositories.AppReviewRepository
 import org.ooni.probe.data.repositories.ArticleRepository
 import org.ooni.probe.data.repositories.MeasurementRepository
@@ -102,6 +101,7 @@ import org.ooni.probe.domain.articles.GetFindings
 import org.ooni.probe.domain.articles.GetRSSFeed
 import org.ooni.probe.domain.articles.RefreshArticles
 import org.ooni.probe.domain.credentials.ClearCredential
+import org.ooni.probe.domain.credentials.ClearManifest
 import org.ooni.probe.domain.credentials.GetAnonymousCredentialsHealth
 import org.ooni.probe.domain.credentials.GetCredential
 import org.ooni.probe.domain.credentials.GetManifest
@@ -511,9 +511,18 @@ class Dependencies(
     private val migrateCredential by lazy {
         MigrateCredential(
             userAuthMigrateCredential = passportBridge::userAuthMigrateCredential,
+            passportGetProbeId = passportBridge::getProbeId,
+            getManifest = getManifest::invoke,
+            getCredential = getCredential::invoke,
             setCredential = setCredential::invoke,
+            clearCredential = clearCredential::invoke,
+            clearManifest = clearManifest::invoke,
+            getProtocolVersion = passportBridge::getProtocolVersion,
             backgroundContext = backgroundContext,
         )
+    }
+    private val clearManifest by lazy {
+        ClearManifest(setPreference = preferenceRepository::setValueByKey)
     }
     val prepareAnonymousCredentials by lazy {
         PrepareAnonymousCredentials(
@@ -522,10 +531,7 @@ class Dependencies(
             getCredential = getCredential::invoke,
             registerUser = registerUser::invoke,
             migrateCredential = migrateCredential::invoke,
-            clearCredential = clearCredential::invoke,
-            clearManifest = { preferenceRepository.setValueByKey(SettingsKey.MANIFEST, null) },
             backgroundContext = backgroundContext,
-            getProtocolVersion = passportBridge::getProtocolVersion,
         )
     }
     private val getFallbackUrls by lazy {
@@ -840,6 +846,7 @@ class Dependencies(
         SubmitMeasurementWithUser(
             getManifest = getManifest::invoke,
             getCredential = getCredential::invoke,
+            migrateCredential = migrateCredential::invoke,
             setCredential = setCredential,
             stampMeasurement = stampMeasurement,
             resolveSubmissionPolicy = resolveSubmissionPolicy,
