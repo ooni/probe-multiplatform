@@ -830,6 +830,7 @@ class Dependencies(
             retrieveManifest = { retrieveManifest() },
             clearCredential = clearCredential,
             signalUpdateRequired = updateRequiredStateManager::signalUpdateRequired,
+            registerCredential = { prepareAnonymousCredentials() },
         )
     }
     private val submitMeasurementWithUser by lazy {
