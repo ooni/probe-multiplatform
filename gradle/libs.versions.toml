@@ -12,7 +12,7 @@ app-versionName = "6.3.1"
 app-versionCode = "390" # Always increment by 10. See fdroid ABI offsets in androidApp
 
 compose-plugin = "1.13.0"
-kotlin = "2.5.0"
+kotlin = "2.4.21" # Keep within the bundled R8 range (AGP 9.3 / R8 9.3.16 cannot read 2.5 metadata). See https://developer.android.com/studio/build/kotlin-d8-r8-versions
 passport = "0.1.9"
 sqldelight = "2.4.1"
 dataStoreVersion = "1.3.0"

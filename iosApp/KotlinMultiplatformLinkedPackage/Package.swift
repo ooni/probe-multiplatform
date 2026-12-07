@@ -54,7 +54,8 @@ let package = Package(
         ),
         .product(
           name: "Sentry",
-          package: "sentry-cocoa"
+          package: "sentry-cocoa",
+          condition: .when(platforms: [.iOS])
         )
       ]
     )
