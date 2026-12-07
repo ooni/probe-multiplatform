@@ -27,7 +27,6 @@ class PrepareAnonymousCredentialsTest {
                     expectedCredential
                 },
                 backgroundContext = coroutineContext,
-                getProtocolVersion = { "0.1.0" },
             )
 
             val result = subject()
@@ -57,7 +56,6 @@ class PrepareAnonymousCredentialsTest {
                     null
                 },
                 backgroundContext = coroutineContext,
-                getProtocolVersion = { "0.1.0" },
             )
 
             val result = subject()
@@ -68,55 +66,31 @@ class PrepareAnonymousCredentialsTest {
         }
 
     @Test
-    fun migratesExistingCredentialWhenProtocolVersionLessThan020() =
+    fun returnsMigratedCredential() =
         runTest {
-            val manifest = ManifestFactory.build()
             val existingCredential = Credential(credential = "old_credential", emissionDay = 1u)
             val migratedCredential = Credential(credential = "migrated_credential", emissionDay = 1u)
+            var registerUserCalled = false
 
             val subject = PrepareAnonymousCredentials(
-                getManifest = { flowOf(manifest) },
+                getManifest = { flowOf(ManifestFactory.build()) },
                 retrieveManifest = { null },
                 getCredential = { existingCredential },
-                registerUser = { _, _ -> null },
-                migrateCredential = { credential, publicParams ->
-                    assertEquals(existingCredential, credential)
-                    assertEquals(manifest.manifest.publicParameters, publicParams)
+                registerUser = { _, _ ->
+                    registerUserCalled = true
+                    null
+                },
+                migrateCredential = {
+                    assertEquals(existingCredential, it)
                     migratedCredential
                 },
                 backgroundContext = coroutineContext,
-                getProtocolVersion = { "0.1.9" },
             )
 
             val result = subject()
 
             assertEquals(migratedCredential, result)
-        }
-
-    @Test
-    fun skipsMigrationWhenProtocolVersionIs020OrHigher() =
-        runTest {
-            val manifest = ManifestFactory.build()
-            val existingCredential = Credential(credential = "existing_credential", emissionDay = 1u)
-            var migrateCalled = false
-
-            val subject = PrepareAnonymousCredentials(
-                getManifest = { flowOf(manifest) },
-                retrieveManifest = { null },
-                getCredential = { existingCredential },
-                registerUser = { _, _ -> null },
-                migrateCredential = { _, _ ->
-                    migrateCalled = true
-                    null
-                },
-                backgroundContext = coroutineContext,
-                getProtocolVersion = { "0.2.0" },
-            )
-
-            val result = subject()
-
-            assertEquals(existingCredential, result)
-            assertEquals(false, migrateCalled)
+            assertEquals(false, registerUserCalled)
         }
 
     @Test
@@ -126,8 +100,6 @@ class PrepareAnonymousCredentialsTest {
             val oldCredential = Credential(credential = "corrupted_old_credential", emissionDay = 1u)
             val newRegisteredCredential = Credential(credential = "new_fresh_credential", emissionDay = 42u)
             var registerUserCalled = false
-            var clearCredentialCalled = false
-            var clearManifestCalled = false
 
             val subject = PrepareAnonymousCredentials(
                 getManifest = { flowOf(manifest) },
@@ -139,17 +111,12 @@ class PrepareAnonymousCredentialsTest {
                     assertEquals(manifest.meta.version, manifestVersion)
                     newRegisteredCredential
                 },
-                migrateCredential = { _, _ -> null }, // Migration fails
-                clearCredential = { clearCredentialCalled = true },
-                clearManifest = { clearManifestCalled = true },
+                migrateCredential = { null }, // Credential was cleared
                 backgroundContext = coroutineContext,
-                getProtocolVersion = { "0.1.9" },
             )
 
             val result = subject()
 
-            assertEquals(true, clearCredentialCalled)
-            assertEquals(true, clearManifestCalled)
             assertEquals(true, registerUserCalled)
             assertEquals(newRegisteredCredential, result)
         }
@@ -163,7 +130,6 @@ class PrepareAnonymousCredentialsTest {
                 getCredential = { null }, // No existing credentials
                 registerUser = { _, _ -> null },
                 backgroundContext = coroutineContext,
-                getProtocolVersion = { "0.1.0" },
             )
 
             val result = subject()
@@ -181,7 +147,6 @@ class PrepareAnonymousCredentialsTest {
                 getCredential = { null }, // No existing credentials
                 registerUser = { _, _ -> null }, // Registration fails
                 backgroundContext = coroutineContext,
-                getProtocolVersion = { "0.1.0" },
             )
 
             val result = subject()
@@ -210,7 +175,6 @@ class PrepareAnonymousCredentialsTest {
                         .also { stored = it }
                 },
                 backgroundContext = coroutineContext,
-                getProtocolVersion = { "0.1.0" },
             )
 
             val first = async { subject() }

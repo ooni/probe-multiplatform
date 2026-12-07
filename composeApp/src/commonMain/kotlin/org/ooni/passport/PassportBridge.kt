@@ -131,7 +131,7 @@ fun interface PassportGetProbeId {
 
 fun interface PassportGetProtocolVersion {
     /**
-     * Sematic version string
+     * Semantic version string
      */
     fun getProtocolVersion(): String
 }
