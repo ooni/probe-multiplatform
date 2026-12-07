@@ -7,7 +7,6 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.navigationevent.compose.LocalNavigationEventDispatcherOwner
 import androidx.navigationevent.compose.rememberNavigationEventDispatcherOwner
-import org.ooni.probe.data.models.DescriptorType
 import org.ooni.testing.TestLifecycleOwner
 import org.ooni.testing.factories.DescriptorFactory
 import kotlin.test.Test
@@ -27,10 +26,11 @@ class DescriptorsScreenTest {
                     DescriptorsScreen(
                         state =
                             DescriptorsViewModel.State(
-                                sections = listOf(
-                                    DescriptorsViewModel.DescriptorSection(
-                                        type = DescriptorType.Installed,
-                                        descriptors = listOf(descriptor),
+                                items = listOf(
+                                    DescriptorsViewModel.ListItem.Descriptor(
+                                        item = descriptor,
+                                        isFirst = true,
+                                        isLast = true,
                                     ),
                                 ),
                             ),

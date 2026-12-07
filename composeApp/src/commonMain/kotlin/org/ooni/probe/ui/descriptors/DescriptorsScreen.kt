@@ -2,6 +2,7 @@ package org.ooni.probe.ui.descriptors
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -61,9 +62,10 @@ import org.ooni.probe.data.models.Descriptor
 import org.ooni.probe.data.models.DescriptorItem
 import org.ooni.probe.data.models.DescriptorType
 import org.ooni.probe.data.models.DescriptorUpdateOperationState
-import org.ooni.probe.ui.descriptors.DescriptorsViewModel.DescriptorSection
+import org.ooni.probe.ui.descriptors.DescriptorsViewModel.ListItem
 import org.ooni.probe.ui.descriptors.DescriptorsViewModel.Event
 import org.ooni.probe.ui.shared.ColorDefaults
+import org.ooni.probe.ui.shared.ListDefaults
 import org.ooni.probe.ui.shared.NavigationBackButton
 import org.ooni.probe.ui.shared.TopBar
 import org.ooni.probe.ui.shared.UpdateProgressStatus
@@ -104,27 +106,29 @@ fun DescriptorsScreen(
                 LazyColumn(
                     modifier = Modifier.testTag("Descriptors-List"),
                     contentPadding = PaddingValues(top = 8.dp, bottom = 16.dp),
+                    verticalArrangement = Arrangement.spacedBy(ListDefaults.ItemGap),
                     state = lazyListState,
                 ) {
-                    state.sections.forEach { (type, descriptors, isCollapsed) ->
-                        val isCollapsed = state.areDescriptorsCollapsable && isCollapsed
-                        if (state.areDescriptorsTitlesVisible) {
-                            item(type) {
-                                TestDescriptorSectionTitle(
-                                    type = type,
-                                    isCollapsed = isCollapsed,
-                                    onToggleSection = { onEvent(Event.ToggleSection(type)) },
-                                )
-                            }
-                        }
-                        if (isCollapsed) return@forEach
-                        items(descriptors, key = { it.descriptor.id.value }) { descriptor ->
-                            if (!descriptor.matches(state.filterText)) return@items
-                            TestDescriptorItem(
-                                item = descriptor,
-                                onClick = { onEvent(Event.DescriptorClicked(descriptor)) },
+                    items(
+                        items = state.items,
+                        key = { it.key },
+                        contentType = { it::class },
+                    ) { item ->
+                        when (item) {
+                            is ListItem.SectionTitle -> TestDescriptorSectionTitle(
+                                type = item.type,
+                                isCollapsed = item.isCollapsed,
+                                onToggleSection = { onEvent(Event.ToggleSection(item.type)) },
+                            )
+
+                            is ListItem.Descriptor -> TestDescriptorItem(
+                                item = item.item,
+                                isFirst = item.isFirst,
+                                isLast = item.isLast,
+                                modifier = Modifier.padding(horizontal = 16.dp),
+                                onClick = { onEvent(Event.DescriptorClicked(item.item)) },
                                 onUpdateClick = {
-                                    onEvent(Event.UpdateDescriptorClicked(descriptor))
+                                    onEvent(Event.UpdateDescriptorClicked(item.item))
                                 },
                             )
                         }
@@ -265,7 +269,8 @@ private fun TestDescriptorSectionTitle(
             .clickable { onToggleSection() }
             .padding(horizontal = 16.dp)
             .defaultMinSize(minHeight = 40.dp)
-            .padding(vertical = 1.dp),
+            .padding(vertical = 1.dp)
+            .padding(bottom = 4.dp),
     ) {
         TestDescriptorTypeTitle(type)
         Icon(
@@ -288,47 +293,35 @@ private fun TestDescriptorSectionTitle(
     }
 }
 
-@Composable
-private fun DescriptorItem.matches(filter: String?) =
-    filter == null ||
-        title().contains(filter.trim(), ignoreCase = true) ||
-        shortDescription()?.contains(filter.trim(), ignoreCase = true) == true
-
 @Preview
 @Composable
 fun DashboardScreenPreview() {
     AppTheme {
         DescriptorsScreen(
             state = DescriptorsViewModel.State(
-                sections = listOf(
-                    DescriptorSection(
-                        type = DescriptorType.Installed,
-                        descriptors = listOf(
-                            DescriptorItem(
-                                descriptor = Descriptor(
-                                    id = Descriptor.Id(value = "1001"),
-                                    name = "Custom Test",
-                                ),
+                items = DescriptorsViewModel.buildListItems(
+                    descriptors = listOf(
+                        DescriptorItem(
+                            descriptor = Descriptor(
+                                id = Descriptor.Id(value = "1001"),
+                                name = "Custom Test",
+                            ),
+                        ),
+                        DescriptorItem(
+                            descriptor = Descriptor(
+                                id = Descriptor.Id(value = "00104"),
+                                name = "Websites",
+                            ),
+                        ),
+                        DescriptorItem(
+                            descriptor = Descriptor(
+                                id = Descriptor.Id(value = "00105"),
+                                name = "Instant Messaging",
                             ),
                         ),
                     ),
-                    DescriptorSection(
-                        type = DescriptorType.Default,
-                        descriptors = listOf(
-                            DescriptorItem(
-                                descriptor = Descriptor(
-                                    id = Descriptor.Id(value = "1"),
-                                    name = "Websites",
-                                ),
-                            ),
-                            DescriptorItem(
-                                descriptor = Descriptor(
-                                    id = Descriptor.Id(value = "2"),
-                                    name = "Instant Messaging",
-                                ),
-                            ),
-                        ),
-                    ),
+                    collapsedSections = emptySet(),
+                    filterText = null,
                 ),
             ),
             onEvent = {},

@@ -1,6 +1,7 @@
 package org.ooni.probe.ui.shared
 
 import androidx.compose.material3.LocalContentColor
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SuggestionChip
 import androidx.compose.material3.SuggestionChipDefaults
 import androidx.compose.material3.Text
@@ -24,7 +25,12 @@ fun UpdatesChip(
             enabled = true,
             borderColor = LocalContentColor.current,
         ),
-        label = { Text(stringResource(Res.string.Dashboard_RunV2_UpdateTag)) },
+        label = {
+            Text(
+                text = stringResource(Res.string.Dashboard_RunV2_UpdateTag),
+                style = MaterialTheme.typography.labelMedium,
+            )
+        },
         modifier = modifier,
     )
 }
