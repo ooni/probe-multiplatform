@@ -14,9 +14,11 @@ class HandleSubmitOutcome(
     private val retrieveManifest: suspend () -> Unit,
     private val clearCredential: ClearCredential,
     private val signalUpdateRequired: () -> Unit,
+    private val registerCredential: suspend () -> Unit = {},
     private val now: () -> Instant = Clock.System::now,
 ) {
     private var lastManifestRefetchAt: Instant? = null
+    private var lastCredentialRenewalAt: Instant? = null
 
     suspend operator fun invoke(
         verificationStatus: VerificationStatus,
@@ -39,12 +41,23 @@ class HandleSubmitOutcome(
             SubmitError.InvalidProtocolVersion -> Unit
             SubmitError.ProtocolVersionTooOld,
             SubmitError.ProtocolError,
-            SubmitError.DeserializationFailed,
             -> signalUpdateRequired()
-            SubmitError.CredentialError -> clearCredential()
+            // The server could not verify the credential (e.g. a migrated one): get a new one.
+            SubmitError.DeserializationFailed,
+            SubmitError.CredentialError,
+            -> renewCredential()
             is SubmitError.Unknown -> Unit
             null -> Unit
         }
+    }
+
+    /** Always clears the credential; registers right away at most once per cooldown. */
+    private suspend fun renewCredential() {
+        clearCredential()
+        val last = lastCredentialRenewalAt
+        if (last != null && now() - last < CREDENTIAL_RENEWAL_COOLDOWN) return
+        lastCredentialRenewalAt = now()
+        registerCredential()
     }
 
     private suspend fun refetchManifestThrottled() {
@@ -56,5 +69,6 @@ class HandleSubmitOutcome(
 
     companion object {
         private val MANIFEST_REFETCH_COOLDOWN: Duration = 10.minutes
+        private val CREDENTIAL_RENEWAL_COOLDOWN: Duration = 10.minutes
     }
 }
