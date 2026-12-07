@@ -46,9 +46,17 @@ val config = Organization.fromKey(organization).config
 
 android {
     namespace = "org.ooni.probe"
-    compileSdk = libs.versions.android.compileSdk
-        .get()
-        .toInt()
+    compileSdk {
+        version = release(
+            libs.versions.android.compileSdk
+                .get()
+                .toInt(),
+        ) {
+            minorApiLevel = libs.versions.android.compileSdkMinor
+                .get()
+                .toInt()
+        }
+    }
 
     defaultConfig {
         applicationId = config.appId
@@ -225,6 +233,10 @@ dependencies {
     implementation(libs.kermit)
     implementation(libs.kotlin.serialization.json)
     implementation(libs.androidx.datastore.preferences.core)
+
+    constraints {
+        implementation(libs.androidx.concurrent.futures.ktx)
+    }
 
     coreLibraryDesugaring(libs.android.desugar.jdk)
 
