@@ -15,6 +15,7 @@ class HandleSubmitOutcomeTest {
     private var clearedKey: String? = null
     private var updateSignalled = false
     private var manifestRefetched = false
+    private var registrations = 0
 
     private fun subject() =
         HandleSubmitOutcome(
@@ -26,6 +27,7 @@ class HandleSubmitOutcomeTest {
                 },
             ),
             signalUpdateRequired = { updateSignalled = true },
+            registerCredential = { registrations++ },
         )
 
     private fun subjectWithClock(now: () -> Instant) =
@@ -38,6 +40,7 @@ class HandleSubmitOutcomeTest {
                 },
             ),
             signalUpdateRequired = { updateSignalled = true },
+            registerCredential = { registrations++ },
             now = now,
         )
 
@@ -58,19 +61,43 @@ class HandleSubmitOutcomeTest {
         }
 
     @Test
-    fun signalsUpdateForDeserializationFailed() =
+    fun renewsCredentialForDeserializationFailed() =
         runTest {
             subject()(VerificationStatus.Failed, SubmitError.DeserializationFailed)
-            assertTrue(updateSignalled)
+
+            assertEquals(CredentialsConstants.STORAGE_KEY, clearedKey)
+            assertEquals(1, registrations)
+            assertFalse(updateSignalled)
         }
 
     @Test
-    fun clearsCredentialForCredentialError() =
+    fun renewsCredentialForCredentialError() =
         runTest {
             subject()(VerificationStatus.Failed, SubmitError.CredentialError)
 
             assertEquals(CredentialsConstants.STORAGE_KEY, clearedKey)
+            assertEquals(1, registrations)
             assertFalse(updateSignalled)
+        }
+
+    @Test
+    fun throttlesCredentialRenewalWithinCooldown() =
+        runTest {
+            var currentTime = Instant.fromEpochSeconds(1_000_000)
+            val outcome = subjectWithClock { currentTime }
+
+            outcome(VerificationStatus.Failed, SubmitError.DeserializationFailed)
+            clearedKey = null
+            currentTime += 5.minutes
+            outcome(VerificationStatus.Failed, SubmitError.CredentialError)
+
+            // Still cleared, but no second immediate registration.
+            assertEquals(CredentialsConstants.STORAGE_KEY, clearedKey)
+            assertEquals(1, registrations)
+
+            currentTime += 10.minutes
+            outcome(VerificationStatus.Failed, SubmitError.DeserializationFailed)
+            assertEquals(2, registrations)
         }
 
     @Test
@@ -88,6 +115,7 @@ class HandleSubmitOutcomeTest {
             subject()(VerificationStatus.Verified, null)
 
             assertFalse(updateSignalled)
+            assertEquals(0, registrations)
             assertEquals(null, clearedKey)
             assertFalse(manifestRefetched)
         }
