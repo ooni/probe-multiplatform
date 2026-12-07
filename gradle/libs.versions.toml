@@ -3,6 +3,7 @@
 agp = "9.3.1" # Check compatibility https://kotlinlang.org/docs/multiplatform-compatibility-guide.html#version-compatibility
 
 android-compileSdk = "37"
+android-compileSdkMinor = "1"
 android-minSdk = "24"
 android-targetSdk = "37"
 
@@ -10,14 +11,14 @@ android-targetSdk = "37"
 app-versionName = "6.3.1"
 app-versionCode = "390" # Always increment by 10. See fdroid ABI offsets in androidApp
 
-compose-plugin = "1.12.2"
-kotlin = "2.4.21"
+compose-plugin = "1.13.0"
+kotlin = "2.5.0"
 passport = "0.1.9"
 sqldelight = "2.4.1"
 dataStoreVersion = "1.3.0"
 mokoPermissions = "0.20.1"
 ktor = "3.6.2"
-compose-ui = "1.12.1" # Checkout https://developer.android.com/jetpack/androidx/releases/compose-ui
+compose-ui = "1.13.1" # Checkout https://developer.android.com/jetpack/androidx/releases/compose-ui
 coil = "3.6.3"
 jna = "5.19.1"
 oonimkall = "3.31.1"
@@ -54,6 +55,9 @@ android-activity = { module = "androidx.activity:activity-ktx", version = "1.13.
 androidx-activity-compose = { module = "androidx.activity:activity-compose", version = "1.13.0" }
 android-fragment = { module = "androidx.fragment:fragment-ktx", version = "1.9.1" }
 android-work = { module = "androidx.work:work-runtime-ktx", version = "2.12.0" }
+# work-runtime pulls concurrent-futures-ktx 1.1.0; androidTest (androidx.test:core 1.7.0) needs 1.2.0.
+# AGP consistent resolution pins test to the app version, so raise the app side.
+androidx-concurrent-futures-ktx = { module = "androidx.concurrent:concurrent-futures-ktx", version = "1.2.0" }
 android-appcompat = { module = "androidx.appcompat:appcompat", version = "1.8.0" }
 
 androidx-ui-tooling-preview = { module = "androidx.compose.ui:ui-tooling-preview", version.ref = "compose-ui" }
@@ -66,13 +70,13 @@ compose-components = { module = "org.jetbrains.compose.components:components-res
 compose-ui-tooling-preview = { module = "org.jetbrains.compose.ui:ui-tooling-preview", version.ref = "compose-plugin" }
 compose-ui-tooling = { module = "org.jetbrains.compose.ui:ui-tooling", version.ref = "compose-plugin" }
 compose-ui-test = { module = "org.jetbrains.compose.ui:ui-test", version.ref = "compose-plugin" }
-compose-material3 = { module = "org.jetbrains.compose.material3:material3", version = "1.9.0" }
+compose-material3 = { module = "org.jetbrains.compose.material3:material3", version = "1.13.0" }
 
 lifecycle-viewmodel-compose = { module = "org.jetbrains.androidx.lifecycle:lifecycle-viewmodel-compose", version = "2.11.0" }
 lifecycle-runtime-compose = { module = "org.jetbrains.androidx.lifecycle:lifecycle-runtime-compose", version = "2.11.0" }
 navigation = { module = "org.jetbrains.androidx.navigation:navigation-compose", version = "2.10.0" }
 navigation-event = { module = "org.jetbrains.androidx.navigationevent:navigationevent-compose", version = "1.1.0" }
-window-size = { module = "org.jetbrains.compose.material3:material3-window-size-class", version = "1.9.0" }
+window-size = { module = "org.jetbrains.compose.material3:material3-window-size-class", version = "1.13.0" }
 back-handler = { module = "org.jetbrains.compose.ui:ui-backhandler", version.ref = "compose-plugin" }
 dark-mode-detector = { module = "io.github.kdroidfilter:platformtools.darkmodedetector", version = "0.7.5" }
 
@@ -105,7 +109,7 @@ sqldelight-jvm = { module = "app.cash.sqldelight:sqlite-driver", version.ref = "
 okio = { module = "com.squareup.okio:okio", version = "3.18.2" }
 
 # Lottie animations
-kottie = { module = "io.github.alexzhirkevich:compottie", version = "2.3.3" }
+kottie = { module = "io.github.alexzhirkevich:compottie", version = "2.4.0" }
 
 # Permissions
 moko-permissions-compose = { module = "dev.icerock.moko:permissions-compose", version.ref = "mokoPermissions" }
