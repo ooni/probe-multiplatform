@@ -80,10 +80,6 @@ fun BottomNavigationBar(
                 },
                 selected = isCurrentScreen,
                 onClick = { navController.navigateToMainScreen(screen) },
-                colors = NavigationBarItemDefaults.colors(
-                    indicatorColor = MaterialTheme.colorScheme.primaryContainer,
-                    selectedIconColor = MaterialTheme.colorScheme.onPrimaryContainer,
-                ),
                 modifier = customMinHeightModifier
                     .testTag(screen::class.simpleName.orEmpty().lowercase()),
             )
