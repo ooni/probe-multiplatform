@@ -26,6 +26,8 @@ import org.ooni.probe.shared.monitoring.reportTransaction
 class SubmitMeasurementWithUser(
     private val getManifest: () -> Flow<Manifest?>,
     private val getCredential: suspend () -> Credential?,
+    /** Migrates a legacy credential before submit, so it is never sent in an old format. */
+    private val migrateCredential: suspend (Credential) -> Credential? = { it },
     private val setCredential: SetCredential,
     private val stampMeasurement: StampMeasurement,
     private val resolveSubmissionPolicy: ResolveSubmissionPolicy,
@@ -41,7 +43,7 @@ class SubmitMeasurementWithUser(
 ) {
     suspend operator fun invoke(measurementData: String): Result<SubmitMeasurement.ResponseData, Throwable?> {
         val manifest = getManifest().first() ?: return Failure(null)
-        val credential = getCredential()
+        val credential = getCredential()?.let { migrateCredential(it) }
         val stamped = stampMeasurement(measurementData)
         val data = parseMeasurementData(stamped) ?: return Failure(null)
 

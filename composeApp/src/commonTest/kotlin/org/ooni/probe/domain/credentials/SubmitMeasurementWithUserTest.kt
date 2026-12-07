@@ -3,6 +3,7 @@ package org.ooni.probe.domain.credentials
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.test.runTest
 import kotlinx.serialization.json.Json
+import org.ooni.engine.WriteResult
 import org.ooni.engine.models.Failure
 import org.ooni.engine.models.Success
 import org.ooni.passport.models.CredentialResponse
@@ -10,6 +11,7 @@ import org.ooni.passport.models.PassportException
 import org.ooni.passport.models.PassportHttpResponse
 import org.ooni.passport.models.SubmitError
 import org.ooni.probe.config.OrganizationConfig
+import org.ooni.probe.data.models.Credential
 import org.ooni.probe.data.models.MeasurementModel
 import org.ooni.probe.domain.SubmitMeasurement
 import org.ooni.testing.factories.ManifestFactory
@@ -43,6 +45,59 @@ class SubmitMeasurementWithUserTest {
         json = json,
         handleSubmitOutcome = { _, error -> onSubmitOutcome(error) },
     )
+
+    @Test
+    fun verifiedSubmitUsesMigratedCredential() =
+        runTest {
+            val legacyCredential = Credential(credential = "legacy_credential", emissionDay = 7u)
+            val migratedCredential = legacyCredential.copy(credential = "migrated_credential")
+            var migrateInput: Credential? = null
+            var storedJson: String? = null
+
+            val subject = SubmitMeasurementWithUser(
+                getManifest = { flowOf(ManifestFactory.build()) },
+                getCredential = { legacyCredential },
+                migrateCredential = {
+                    migrateInput = it
+                    migratedCredential
+                },
+                setCredential = SetCredential(
+                    writeSecureStorage = { key, value ->
+                        storedJson = value
+                        WriteResult.Updated(key)
+                    },
+                    json = json,
+                ),
+                stampMeasurement = StampMeasurement(
+                    passportGetProbeId = { _, _, _ -> error("getProbeId should not be used") },
+                    getCredential = { null },
+                    json = json,
+                ),
+                resolveSubmissionPolicy = ResolveSubmissionPolicy(),
+                userAuthSubmit = { _, _, _, _, _ ->
+                    Success(
+                        CredentialResponse(
+                            response = PassportHttpResponse(
+                                statusCode = 200,
+                                version = "HTTP/1.1",
+                                headersListText = emptyList(),
+                                bodyText = """{"measurement_uid":"uid-123","verification_status":"verified"}""",
+                            ),
+                            credential = "server_credential",
+                        ),
+                    )
+                },
+                json = json,
+            )
+
+            subject(measurementData)
+
+            assertEquals(legacyCredential, migrateInput)
+            assertEquals(
+                Credential(credential = "server_credential", emissionDay = 7u),
+                storedJson?.let { json.decodeFromString(Credential.serializer(), it) },
+            )
+        }
 
     @Test
     fun primaryEndpointIsUsedByDefault() =
