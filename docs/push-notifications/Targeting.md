@@ -144,6 +144,11 @@ flowchart LR
 
 Every device in Iran gets exactly one message, in the best language available.
 
+For a few languages, one message with translations is simpler: send it to `cc_IR` with
+`title_intl` and `body_intl` next to the English `title` and `body`. See
+[Translations](MessageFormat.md#translations). Use separate messages per language when the
+translations do not fit in the 4096 byte limit.
+
 ## Complete message samples
 
 Iran, in Persian:
@@ -159,8 +164,8 @@ Iran, in Persian:
       "id": "2026-12-ir-fa-001",
       "title": "<Persian title>",
       "body": "<Persian body>",
-      "action": "run_urls",
-      "target": "https://www.example.com"
+      "action": "add_descriptor",
+      "target": "10002"
     }
   }
 }
@@ -179,8 +184,8 @@ Iran, fallback in English for everyone who does not use Persian:
       "id": "2026-12-ir-en-001",
       "title": "Help test a website in Iran",
       "body": "Reports say this site is blocked. Tap to test it.",
-      "action": "run_urls",
-      "target": "https://www.example.com"
+      "action": "add_descriptor",
+      "target": "10002"
     }
   }
 }

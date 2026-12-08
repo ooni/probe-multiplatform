@@ -5,6 +5,7 @@ import kotlinx.coroutines.test.TestCoroutineScheduler
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.runTest
+import org.ooni.probe.data.models.NetworkModel
 import org.ooni.probe.shared.Platform
 import org.ooni.probe.shared.push.PushNotifications
 import kotlin.test.Test
@@ -15,7 +16,7 @@ class ObserveAndConfigurePushNotificationsTest {
     private val dispatcher = UnconfinedTestDispatcher(TestCoroutineScheduler())
 
     private val enabled = MutableStateFlow(false)
-    private val country = MutableStateFlow<String?>("IT")
+    private val network = MutableStateFlow<NetworkModel?>(networkIn("IT"))
     private val language = MutableStateFlow<String?>("it")
     private var storedTopics = emptySet<String>()
 
@@ -27,11 +28,13 @@ class ObserveAndConfigurePushNotificationsTest {
             pushNotifications = pushNotifications,
             platform = Platform.Android,
             observeEnabled = { enabled },
-            observeCountryCode = { country },
+            observeLatestNetwork = { network },
             observeLanguageTag = { language },
             getSubscribedTopics = { storedTopics },
             setSubscribedTopics = { storedTopics = it },
         )
+
+    private fun networkIn(countryCode: String) = NetworkModel(name = "Network", asn = "AS1", countryCode = countryCode, networkType = null)
 
     private val italianTopics = setOf("all", "platform_android", "cc_IT", "lang_it")
 
@@ -65,7 +68,7 @@ class ObserveAndConfigurePushNotificationsTest {
             advanceUntilIdle()
             push.calls.clear()
 
-            country.value = "BR"
+            network.value = networkIn("BR")
             advanceUntilIdle()
 
             assertEquals(listOf("subscribe:cc_BR", "unsubscribe:cc_IT"), push.calls.filter { ":" in it })
