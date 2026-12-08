@@ -52,7 +52,7 @@ sequenceDiagram
     App->>App: ReceivePushMessage checks
     App->>User: Notification in "OONI announcements"
     User->>App: Tap
-    App->>App: Run action (open_url, run_urls or add_descriptor)
+    App->>App: Run action (open_url or add_descriptor)
 ```
 
 What the app does with an incoming message:
@@ -135,8 +135,10 @@ adb logcat | grep -E "Push (notifications|message)|FirebaseMessaging"
 6. **open_url.** Send the [open_url](push-notifications/SendingMessages.md#link-to-an-ooni-page-open_url) example and tap. The browser opens the page.
 7. **Invalid URL.** Send `open_url` with `http://ooni.org` or `https://example.com`. Tapping only
    opens the app.
-8. **run_urls.** Send the [run_urls](push-notifications/SendingMessages.md#ask-a-country-to-test-a-website-run_urls) example (use your own country topic) and tap. The test websites screen opens
-   with the URL.
+8. **Translations.** Send the [translated](push-notifications/SendingMessages.md#ask-a-country-to-test-websites-in-several-languages) example to your own country topic, with
+   a `title_intl` and `body_intl` entry for the app language. The translated text shows. Change the
+   app language to one without a translation and send again with a new `id`: the default text
+   shows.
 9. **add_descriptor.** Send the [add_descriptor](push-notifications/SendingMessages.md#promote-an-ooni-run-link-add_descriptor) example with a real id and tap. The add link screen opens.
 10. **Language change.** Change the app language in settings. Logcat shows the new `lang_`
     subscription and the old one removed.

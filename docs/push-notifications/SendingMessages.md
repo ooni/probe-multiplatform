@@ -89,21 +89,27 @@ Each example is a complete `message.json`.
 }
 ```
 
-### Ask a country to test a website (`run_urls`)
+### Ask a country to test websites, in several languages
+
+Publish an OONI Run link with the websites first, then send its id with `add_descriptor`. The
+`title_intl` and `body_intl` keys carry the translations; see
+[Translations](MessageFormat.md#translations).
 
 ```json
 {
   "message": {
-    "condition": "'cc_IR' in topics && 'lang_fa' in topics",
+    "topic": "cc_IR",
     "fcm_options": { "analytics_label": "2026-12-ir-test" },
     "android": { "priority": "high", "ttl": "86400s" },
     "data": {
       "schema": "1",
       "id": "2026-12-ir-test-001",
-      "title": "<Persian title>",
-      "body": "<Persian body>",
-      "action": "run_urls",
-      "target": "https://www.example.com",
+      "title": "Help test websites in Iran",
+      "body": "Reports say these sites are blocked. Tap to test them.",
+      "title_intl": "{\"fa\":\"<Persian title>\"}",
+      "body_intl": "{\"fa\":\"<Persian body>\"}",
+      "action": "add_descriptor",
+      "target": "10002",
       "expires_at": "2026-12-05T00:00:00Z"
     }
   }

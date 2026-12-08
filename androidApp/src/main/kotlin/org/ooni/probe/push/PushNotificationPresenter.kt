@@ -30,13 +30,7 @@ class PushNotificationPresenter(
     private val notificationManager = NotificationManagerCompat.from(context)
 
     suspend fun show(message: PushMessage) {
-        if (!notificationManager.areNotificationsEnabled() ||
-            (
-                Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
-                    ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) !=
-                    PackageManager.PERMISSION_GRANTED
-            )
-        ) {
+        if (!canPostNotifications()) {
             Logger.i { "Push message ${message.id} not shown: notifications are not allowed" }
             return
         }
@@ -55,6 +49,13 @@ class PushNotificationPresenter(
             .build()
 
         notificationManager.notify(NOTIFICATION_TAG, message.id.hashCode(), notification)
+    }
+
+    private fun canPostNotifications(): Boolean {
+        if (!notificationManager.areNotificationsEnabled()) return false
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) return true
+        return ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) ==
+            PackageManager.PERMISSION_GRANTED
     }
 
     private suspend fun createChannelIfNeeded() {

@@ -2,15 +2,19 @@ package org.ooni.probe.domain.push
 
 import kotlinx.coroutines.test.runTest
 import kotlinx.serialization.json.Json
+import org.ooni.probe.data.models.PushMessage
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
+import kotlin.test.assertTrue
 import kotlin.time.Instant
 
 class ReceivePushMessageTest {
     private var enabled = true
     private var seenIds: String? = null
+    private val shown = mutableListOf<PushMessage>()
+    private var showFails = false
     private val now = Instant.parse("2026-12-01T12:00:00Z")
 
     private val subject = ReceivePushMessage(
@@ -18,6 +22,10 @@ class ReceivePushMessageTest {
         isEnabled = { enabled },
         getSeenMessageIds = { seenIds },
         setSeenMessageIds = { seenIds = it },
+        showMessage = {
+            if (showFails) error("Notification failed")
+            shown += it
+        },
         now = { now },
     )
 
@@ -27,6 +35,7 @@ class ReceivePushMessageTest {
     fun returnsValidMessage() =
         runTest {
             assertEquals("msg-1", subject(data())?.id)
+            assertEquals(listOf("msg-1"), shown.map { it.id })
         }
 
     @Test
@@ -35,6 +44,7 @@ class ReceivePushMessageTest {
             enabled = false
             assertNull(subject(data()))
             assertNull(seenIds)
+            assertTrue(shown.isEmpty())
         }
 
     @Test
@@ -56,6 +66,7 @@ class ReceivePushMessageTest {
             assertNotNull(subject(data()))
             assertNull(subject(data()))
             assertNotNull(subject(data("msg-2")))
+            assertEquals(listOf("msg-1", "msg-2"), shown.map { it.id })
         }
 
     @Test
@@ -74,5 +85,12 @@ class ReceivePushMessageTest {
             seenIds = "not json"
             assertNotNull(subject(data()))
             assertEquals(listOf("msg-1"), Json.decodeFromString<List<String>>(seenIds!!))
+        }
+
+    @Test
+    fun failureToShowIsNotThrown() =
+        runTest {
+            showFails = true
+            assertNull(subject(data()))
         }
 }

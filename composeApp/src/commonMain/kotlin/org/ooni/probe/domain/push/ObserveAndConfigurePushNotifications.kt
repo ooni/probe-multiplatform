@@ -8,14 +8,16 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import org.ooni.probe.data.models.NetworkModel
 import org.ooni.probe.shared.Platform
 import org.ooni.probe.shared.push.PushNotifications
 import kotlin.coroutines.CoroutineContext
 
 /**
- * Keeps the push provider state in sync with the user's opt-in setting, the country of the
+ * Keeps the push provider state in sync with the user's opt-in settings, the country of the
  * last measured network, and the app language.
  *
  * Only topic subscriptions that succeed are stored, so failed ones (for example while offline)
@@ -26,7 +28,7 @@ class ObserveAndConfigurePushNotifications(
     private val pushNotifications: PushNotifications,
     private val platform: Platform,
     private val observeEnabled: () -> Flow<Boolean>,
-    private val observeCountryCode: () -> Flow<String?>,
+    private val observeLatestNetwork: () -> Flow<NetworkModel?>,
     private val observeLanguageTag: () -> Flow<String?>,
     private val getSubscribedTopics: suspend () -> Set<String>,
     private val setSubscribedTopics: suspend (Set<String>) -> Unit,
@@ -42,7 +44,7 @@ class ObserveAndConfigurePushNotifications(
         CoroutineScope(backgroundContext).launch {
             combine(
                 observeEnabled(),
-                observeCountryCode(),
+                observeLatestNetwork().map { it?.countryCode },
                 observeLanguageTag(),
                 resyncRequests,
             ) { enabled, countryCode, languageTag, resync ->

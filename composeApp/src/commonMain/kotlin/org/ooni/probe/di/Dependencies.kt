@@ -1,7 +1,6 @@
 package org.ooni.probe.di
 
 import androidx.annotation.VisibleForTesting
-import androidx.compose.ui.text.intl.Locale
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.datastore.core.DataMigration
 import androidx.datastore.core.DataStore
@@ -10,8 +9,6 @@ import androidx.datastore.preferences.core.Preferences
 import app.cash.sqldelight.db.SqlDriver
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.IO
-import kotlinx.coroutines.flow.first
-import kotlinx.coroutines.flow.map
 import kotlinx.serialization.json.Json
 import okio.FileSystem
 import okio.Path.Companion.toPath
@@ -51,9 +48,9 @@ import org.ooni.probe.data.models.MeasurementModel
 import org.ooni.probe.data.models.MeasurementsFilter
 import org.ooni.probe.data.models.PlatformAction
 import org.ooni.probe.data.models.PreferenceCategoryKey
+import org.ooni.probe.data.models.PushMessage
 import org.ooni.probe.data.models.ResultModel
 import org.ooni.probe.data.models.RunSpecification
-import org.ooni.probe.data.models.SettingsKey
 import org.ooni.probe.data.repositories.AppReviewRepository
 import org.ooni.probe.data.repositories.ArticleRepository
 import org.ooni.probe.data.repositories.MeasurementRepository
@@ -89,6 +86,7 @@ import org.ooni.probe.domain.ObserveAndConfigureAutoRun
 import org.ooni.probe.domain.ObserveAndConfigureAutoUpdate
 import org.ooni.probe.domain.ObserveAndConfigureRunAtStartup
 import org.ooni.probe.domain.push.ObserveAndConfigurePushNotifications
+import org.ooni.probe.domain.push.PushPreferences
 import org.ooni.probe.domain.push.ReceivePushMessage
 import org.ooni.probe.domain.RunBackgroundStateManager
 import org.ooni.probe.domain.RunDescriptors
@@ -206,6 +204,7 @@ class Dependencies(
     private val supportedLanguageTags: List<String> = SharedBuildConfig.SUPPORTED_LANGUAGES,
     private val databaseContext: CoroutineContext = Dispatchers.IO,
     val pushNotifications: PushNotifications = NoPushNotifications,
+    private val showPushMessage: suspend (PushMessage) -> Unit = {},
 ) {
     private val resolverTypeMapper: ResolverTypeMapper by lazy { ResolverTypeMapper() }
 
@@ -612,40 +611,26 @@ class Dependencies(
     private val getRunAtStartupSettings by lazy {
         GetRunAtStartupSettings(preferenceRepository::getValueByKey)
     }
+    private val pushPreferences by lazy { PushPreferences(preferenceRepository) }
     val observeAndConfigurePushNotifications by lazy {
         ObserveAndConfigurePushNotifications(
             backgroundContext = backgroundContext,
             pushNotifications = pushNotifications,
             platform = platformInfo.platform,
-            observeEnabled = {
-                preferenceRepository
-                    .getValueByKey(SettingsKey.PUSH_NOTIFICATIONS_ENABLED)
-                    .map { it == true }
-            },
-            observeCountryCode = { networkRepository.observeLatestUsed().map { it?.countryCode } },
-            observeLanguageTag = {
-                preferenceRepository
-                    .getValueByKey(SettingsKey.LANGUAGE_SETTING)
-                    .map { (it as? String)?.takeIf(String::isNotBlank) ?: Locale.current.toLanguageTag() }
-            },
-            getSubscribedTopics = {
-                @Suppress("UNCHECKED_CAST")
-                (preferenceRepository.getValueByKey(SettingsKey.PUSH_SUBSCRIBED_TOPICS).first() as? Set<String>)
-                    .orEmpty()
-            },
-            setSubscribedTopics = { preferenceRepository.setValueByKey(SettingsKey.PUSH_SUBSCRIBED_TOPICS, it) },
+            observeEnabled = pushPreferences::observeEnabled,
+            observeLatestNetwork = networkRepository::observeLatestUsed,
+            observeLanguageTag = pushPreferences::observeLanguageTag,
+            getSubscribedTopics = pushPreferences::getSubscribedTopics,
+            setSubscribedTopics = pushPreferences::setSubscribedTopics,
         )
     }
     val receivePushMessage by lazy {
         ReceivePushMessage(
             json = json,
-            isEnabled = {
-                preferenceRepository.getValueByKey(SettingsKey.PUSH_NOTIFICATIONS_ENABLED).first() == true
-            },
-            getSeenMessageIds = {
-                preferenceRepository.getValueByKey(SettingsKey.PUSH_SEEN_MESSAGE_IDS).first() as? String
-            },
-            setSeenMessageIds = { preferenceRepository.setValueByKey(SettingsKey.PUSH_SEEN_MESSAGE_IDS, it) },
+            isEnabled = pushPreferences::isEnabled,
+            getSeenMessageIds = pushPreferences::getSeenMessageIds,
+            setSeenMessageIds = pushPreferences::setSeenMessageIds,
+            showMessage = showPushMessage,
         )
     }
     val observeAndConfigureRunAtStartup by lazy {

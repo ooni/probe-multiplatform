@@ -105,7 +105,6 @@ class MainActivity : ComponentActivity() {
         when (action) {
             PushAction.None -> Unit
             PushAction.OpenUrl -> app.dependencies.launchAction(PlatformAction.OpenUrl(target))
-            PushAction.RunUrls -> deepLinkFlow.tryEmit(DeepLink.RunUrls(target))
             PushAction.AddDescriptor -> deepLinkFlow.tryEmit(DeepLink.AddDescriptor(target))
         }
     }

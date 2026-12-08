@@ -16,10 +16,7 @@ class OoniMessagingService : FirebaseMessagingService() {
     private val dependencies get() = (application as AndroidApplication).dependencies
 
     override fun onMessageReceived(message: RemoteMessage) {
-        runBlocking {
-            val pushMessage = dependencies.receivePushMessage(message.toPushData()) ?: return@runBlocking
-            PushNotificationPresenter(applicationContext).show(pushMessage)
-        }
+        runBlocking { dependencies.receivePushMessage(message.toPushData()) }
     }
 
     override fun onNewToken(token: String) {
