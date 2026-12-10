@@ -15,6 +15,7 @@ class PrepareAnonymousCredentials(
     private val retrieveManifest: suspend () -> Manifest?,
     private val getCredential: suspend () -> Credential?,
     private val registerUser: suspend (String, String) -> Credential?,
+    private val migrateCredential: suspend (Credential) -> Credential? = { it },
     private val backgroundContext: CoroutineContext,
 ) {
     /**
@@ -33,12 +34,13 @@ class PrepareAnonymousCredentials(
     private suspend fun register(): Credential? {
         return try {
             val existingCredential = getCredential()
-            if (existingCredential != null) {
-                Logger.i("User already has credential, skipping registration")
-                return existingCredential
+            if (existingCredential == null) {
+                Logger.i("No existing credential found, proceeding with registration")
+            } else {
+                val credential = migrateCredential(existingCredential)
+                if (credential != null) return credential
+                Logger.w("Existing credential could not be migrated, proceeding with registration")
             }
-
-            Logger.i("No existing credential found, proceeding with registration")
 
             val manifest = getOrRetrieveManifest()
             if (manifest == null) {

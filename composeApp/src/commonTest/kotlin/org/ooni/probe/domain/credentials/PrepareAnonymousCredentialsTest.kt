@@ -66,6 +66,62 @@ class PrepareAnonymousCredentialsTest {
         }
 
     @Test
+    fun returnsMigratedCredential() =
+        runTest {
+            val existingCredential = Credential(credential = "old_credential", emissionDay = 1u)
+            val migratedCredential = Credential(credential = "migrated_credential", emissionDay = 1u)
+            var registerUserCalled = false
+
+            val subject = PrepareAnonymousCredentials(
+                getManifest = { flowOf(ManifestFactory.build()) },
+                retrieveManifest = { null },
+                getCredential = { existingCredential },
+                registerUser = { _, _ ->
+                    registerUserCalled = true
+                    null
+                },
+                migrateCredential = {
+                    assertEquals(existingCredential, it)
+                    migratedCredential
+                },
+                backgroundContext = coroutineContext,
+            )
+
+            val result = subject()
+
+            assertEquals(migratedCredential, result)
+            assertEquals(false, registerUserCalled)
+        }
+
+    @Test
+    fun registersNewCredentialWhenMigrationFails() =
+        runTest {
+            val manifest = ManifestFactory.build()
+            val oldCredential = Credential(credential = "corrupted_old_credential", emissionDay = 1u)
+            val newRegisteredCredential = Credential(credential = "new_fresh_credential", emissionDay = 42u)
+            var registerUserCalled = false
+
+            val subject = PrepareAnonymousCredentials(
+                getManifest = { flowOf(manifest) },
+                retrieveManifest = { null },
+                getCredential = { oldCredential },
+                registerUser = { publicParams, manifestVersion ->
+                    registerUserCalled = true
+                    assertEquals(manifest.manifest.publicParameters, publicParams)
+                    assertEquals(manifest.meta.version, manifestVersion)
+                    newRegisteredCredential
+                },
+                migrateCredential = { null }, // Credential was cleared
+                backgroundContext = coroutineContext,
+            )
+
+            val result = subject()
+
+            assertEquals(true, registerUserCalled)
+            assertEquals(newRegisteredCredential, result)
+        }
+
+    @Test
     fun noManifestAvailable() =
         runTest {
             val subject = PrepareAnonymousCredentials(

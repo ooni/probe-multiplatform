@@ -110,6 +110,25 @@ class IosPassportBridge: PassportBridge {
         }
     }
 
+    func userAuthMigrateCredential(
+        credential: String,
+        publicParams: String
+    ) -> Result<NSString, PassportException> {
+        do {
+            let result = try userauthMigrateCredential(
+                credential: credential,
+                publicParams: publicParams
+            )
+            return IosPassportBridgeHelpersKt.SuccessUserAuthMigrateCredential(value: result)
+        } catch let error as OoniError {
+            return IosPassportBridgeHelpersKt.FailureUserAuthMigrateCredentialPassportException(reason: error.toPassport())
+        } catch {
+            return IosPassportBridgeHelpersKt.FailureUserAuthMigrateCredentialPassportException(
+                reason: PassportException.Other(message: error.localizedDescription)
+            )
+        }
+    }
+
     func getProbeId(
         credentialB64: String,
         probeAsn: String,

@@ -28,3 +28,9 @@ fun SuccessProbeId(value: String) = Success(value) as Result<String, PassportExc
 
 @Suppress("ktlint:standard:function-naming")
 fun FailureProbeIdPassportException(reason: PassportException) = Failure(reason) as Result<String, PassportException>
+
+@Suppress("ktlint:standard:function-naming")
+fun SuccessUserAuthMigrateCredential(value: String) = Success(value) as Result<String, PassportException>
+
+@Suppress("ktlint:standard:function-naming")
+fun FailureUserAuthMigrateCredentialPassportException(reason: PassportException) = Failure(reason) as Result<String, PassportException>

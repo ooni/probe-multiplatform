@@ -100,10 +100,12 @@ import org.ooni.probe.domain.articles.GetFindings
 import org.ooni.probe.domain.articles.GetRSSFeed
 import org.ooni.probe.domain.articles.RefreshArticles
 import org.ooni.probe.domain.credentials.ClearCredential
+import org.ooni.probe.domain.credentials.ClearManifest
 import org.ooni.probe.domain.credentials.GetAnonymousCredentialsHealth
 import org.ooni.probe.domain.credentials.GetCredential
 import org.ooni.probe.domain.credentials.GetManifest
 import org.ooni.probe.domain.credentials.HandleSubmitOutcome
+import org.ooni.probe.domain.credentials.MigrateCredential
 import org.ooni.probe.domain.credentials.PrepareAnonymousCredentials
 import org.ooni.probe.domain.credentials.RegisterUser
 import org.ooni.probe.domain.credentials.ResolveSubmissionPolicy
@@ -505,12 +507,29 @@ class Dependencies(
             retrieveManifest = retrieveManifest::invoke,
         )
     }
+    private val migrateCredential by lazy {
+        MigrateCredential(
+            userAuthMigrateCredential = passportBridge::userAuthMigrateCredential,
+            passportGetProbeId = passportBridge::getProbeId,
+            getManifest = getManifest::invoke,
+            getCredential = getCredential::invoke,
+            setCredential = setCredential::invoke,
+            clearCredential = clearCredential::invoke,
+            clearManifest = clearManifest::invoke,
+            getProtocolVersion = passportBridge::getProtocolVersion,
+            backgroundContext = backgroundContext,
+        )
+    }
+    private val clearManifest by lazy {
+        ClearManifest(setPreference = preferenceRepository::setValueByKey)
+    }
     val prepareAnonymousCredentials by lazy {
         PrepareAnonymousCredentials(
             getManifest = getManifest::invoke,
             retrieveManifest = retrieveManifest::invoke,
             getCredential = getCredential::invoke,
             registerUser = registerUser::invoke,
+            migrateCredential = migrateCredential::invoke,
             backgroundContext = backgroundContext,
         )
     }
@@ -811,12 +830,14 @@ class Dependencies(
             retrieveManifest = { retrieveManifest() },
             clearCredential = clearCredential,
             signalUpdateRequired = updateRequiredStateManager::signalUpdateRequired,
+            registerCredential = { prepareAnonymousCredentials() },
         )
     }
     private val submitMeasurementWithUser by lazy {
         SubmitMeasurementWithUser(
             getManifest = getManifest::invoke,
             getCredential = getCredential::invoke,
+            migrateCredential = migrateCredential::invoke,
             setCredential = setCredential,
             stampMeasurement = stampMeasurement,
             resolveSubmissionPolicy = resolveSubmissionPolicy,
