@@ -5,11 +5,11 @@ import org.ooni.engine.DeleteAllResult
 import org.ooni.engine.DeleteResult
 import org.ooni.engine.WriteResult
 
-import com.sun.jna.LastErrorException
 import com.sun.jna.Memory
 import com.sun.jna.Native
 import com.sun.jna.Pointer
 import com.sun.jna.Structure
+import com.sun.jna.WString
 import com.sun.jna.platform.win32.WinBase
 import com.sun.jna.win32.StdCallLibrary
 import com.sun.jna.win32.W32APIOptions
@@ -30,6 +30,7 @@ class WindowsSecureStorage(
     companion object {
         private const val CRED_TYPE_GENERIC = 1
         private const val CRED_PERSIST_LOCAL_MACHINE = 2
+        private const val ERROR_NOT_FOUND = 1168
     }
 
     @Structure.FieldOrder(
@@ -52,9 +53,9 @@ class WindowsSecureStorage(
 
         @JvmField var Type: Int = 0
 
-        @JvmField var TargetName: String? = null
+        @JvmField var TargetName: WString? = null
 
-        @JvmField var Comment: String? = null
+        @JvmField var Comment: WString? = null
 
         @JvmField var LastWritten: WinBase.FILETIME = WinBase.FILETIME()
 
@@ -68,9 +69,9 @@ class WindowsSecureStorage(
 
         @JvmField var Attributes: Pointer? = null
 
-        @JvmField var TargetAlias: String? = null
+        @JvmField var TargetAlias: WString? = null
 
-        @JvmField var UserName: String? = null
+        @JvmField var UserName: WString? = null
     }
 
     @Suppress("FunctionName")
@@ -140,7 +141,7 @@ class WindowsSecureStorage(
         val cred = CREDENTIAL()
         cred.Flags = 0
         cred.Type = CRED_TYPE_GENERIC
-        cred.TargetName = targetName(key)
+        cred.TargetName = WString(targetName(key))
         cred.CredentialBlobSize = bytes.size
         cred.CredentialBlob = blobMemory
         cred.Persist = CRED_PERSIST_LOCAL_MACHINE
@@ -149,11 +150,15 @@ class WindowsSecureStorage(
         return try {
             val existed = exists(key)
             val ok = lib.CredWriteW(cred, 0)
-            if (!ok) return WriteResult.Error(key, "write failed")
+            if (!ok) {
+                val errCode = Native.getLastError()
+                Logger.w { "SecureStorage: failed to write key '$key' (win32err=$errCode)" }
+                return WriteResult.Error(key, "write failed: win32err=$errCode")
+            }
             if (existed) WriteResult.Updated(key) else WriteResult.Created(key)
-        } catch (e: LastErrorException) {
+        } catch (e: Exception) {
             Logger.w(e) { "SecureStorage: failed to write key '$key'" }
-            WriteResult.Error(key, "write failed")
+            WriteResult.Error(key, "write failed: ${e.message}", e)
         }
     }
 
@@ -162,10 +167,20 @@ class WindowsSecureStorage(
     override suspend fun delete(key: String): DeleteResult =
         try {
             val ok = lib.CredDeleteW(targetName(key), CRED_TYPE_GENERIC, 0)
-            if (ok) DeleteResult.Deleted(key) else DeleteResult.NotFound(key)
-        } catch (e: LastErrorException) {
+            if (ok) {
+                DeleteResult.Deleted(key)
+            } else {
+                val errCode = Native.getLastError()
+                if (errCode == ERROR_NOT_FOUND) {
+                    DeleteResult.NotFound(key)
+                } else {
+                    Logger.w { "SecureStorage: failed to delete key '$key' (win32err=$errCode)" }
+                    DeleteResult.Error(key, "delete failed: win32err=$errCode")
+                }
+            }
+        } catch (e: Exception) {
             Logger.w(e) { "SecureStorage: failed to delete key '$key'" }
-            DeleteResult.NotFound(key)
+            DeleteResult.Error(key, "delete failed: ${e.message}", e)
         }
 
     override suspend fun list(): List<String> {
@@ -181,7 +196,7 @@ class WindowsSecureStorage(
             return credPointers.mapNotNull { ptr ->
                 val cred = Structure.newInstance(CREDENTIAL::class.java, ptr)
                 cred.read()
-                cred.TargetName?.removePrefix(targetPrefix)
+                cred.TargetName?.toString()?.removePrefix(targetPrefix)
             }
         } finally {
             lib.CredFree(pCredentials[0])
