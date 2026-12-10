@@ -1,5 +1,6 @@
 package org.ooni.engine.securestorage
 
+import co.touchlab.kermit.Logger
 import org.ooni.engine.DeleteAllResult
 import org.ooni.engine.DeleteResult
 import org.ooni.engine.WriteResult
@@ -182,6 +183,7 @@ class MacOsSecureStorage(
             }
             val deleteStatus = delete(key)
             if (deleteStatus is DeleteResult.Error) {
+                Logger.w { "SecureStorage: failed to delete key '$key' before retry: ${deleteStatus.message}" }
                 return WriteResult.Error(key, "osstatus=delete_failed")
             }
             val retryRef = PointerByReference()
@@ -201,9 +203,11 @@ class MacOsSecureStorage(
                 updateIndex { add(key) }
                 return WriteResult.Updated(key)
             }
+            Logger.w { "SecureStorage: failed to write key '$key' after retry (osstatus=$retryStatus)" }
             return WriteResult.Error(key, "osstatus=$retryStatus")
         }
 
+        Logger.w { "SecureStorage: failed to write key '$key' (osstatus=$addStatus)" }
         return WriteResult.Error(key, "osstatus=$addStatus")
     }
 
