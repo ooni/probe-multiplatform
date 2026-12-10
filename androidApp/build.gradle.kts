@@ -44,6 +44,25 @@ val organization: String? by project
 
 val config = Organization.fromKey(organization).config
 
+// Push notifications (Firebase Cloud Messaging) ship only in the OONI Probe "full" flavor.
+// fdroid and xperimental, and every News Media Scan (DW) flavor, get a no-op implementation
+// and must never have Firebase on their classpath.
+val isPushNotificationsEnabled = Organization.fromKey(organization) == Organization.Ooni
+
+// Firebase options, injected at build time (Gradle property or environment variable).
+// These values are not secret, but they are kept out of the repository. When any of them is
+// missing, the build still works and push notifications are reported as unsupported at runtime.
+fun firebaseOption(
+    property: String,
+    env: String,
+): String =
+    providers
+        .gradleProperty(property)
+        .orElse(providers.environmentVariable(env))
+        .getOrElse("")
+        .replace("\\", "")
+        .replace("\"", "")
+
 android {
     namespace = "org.ooni.probe"
     compileSdk {
@@ -140,6 +159,18 @@ android {
     productFlavors {
         create("full") {
             dimension = "license"
+            if (isPushNotificationsEnabled) {
+                buildConfigField("String", "FIREBASE_API_KEY", "\"${firebaseOption("firebaseApiKey", "FIREBASE_API_KEY")}\"")
+                buildConfigField("String", "FIREBASE_PROJECT_ID", "\"${firebaseOption("firebaseProjectId", "FIREBASE_PROJECT_ID")}\"")
+                buildConfigField("String", "FIREBASE_SENDER_ID", "\"${firebaseOption("firebaseSenderId", "FIREBASE_SENDER_ID")}\"")
+                // Each applicationId (release and ".dev" debug) is a separate Firebase app
+                buildConfigField("String", "FIREBASE_APP_ID", "\"${firebaseOption("firebaseAppId", "FIREBASE_APP_ID")}\"")
+                buildConfigField(
+                    "String",
+                    "FIREBASE_APP_ID_DEBUG",
+                    "\"${firebaseOption("firebaseAppIdDebug", "FIREBASE_APP_ID_DEBUG")}\"",
+                )
+            }
         }
         create("xperimental") {
             dimension = "license"
@@ -210,6 +241,20 @@ android {
         lintConfig = file("lint.xml")
     }
     flavorDimensions += "license"
+
+    sourceSets {
+        // Push notifications: FCM in OONI "full", no-op everywhere else
+        getByName("full") {
+            if (isPushNotificationsEnabled) {
+                kotlin.directories.add("src/fullOoni/kotlin")
+                manifest.srcFile("src/fullOoni/AndroidManifest.xml")
+            } else {
+                kotlin.directories.add("src/pushNoop/kotlin")
+            }
+        }
+        getByName("fdroid") { kotlin.directories.add("src/pushNoop/kotlin") }
+        getByName("xperimental") { kotlin.directories.add("src/pushNoop/kotlin") }
+    }
     buildFeatures {
         buildConfig = true
     }
@@ -239,6 +284,10 @@ dependencies {
     }
 
     coreLibraryDesugaring(libs.android.desugar.jdk)
+
+    if (isPushNotificationsEnabled) {
+        "fullImplementation"(libs.firebase.messaging)
+    }
 
     // Instrumented UI tests (src/androidTest, run on Firebase Test Lab). The runner
     // (androidx.test:runner) lives in the android-instrumented-test bundle — without it the

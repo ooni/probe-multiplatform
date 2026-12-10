@@ -48,6 +48,7 @@ import org.ooni.probe.data.models.MeasurementModel
 import org.ooni.probe.data.models.MeasurementsFilter
 import org.ooni.probe.data.models.PlatformAction
 import org.ooni.probe.data.models.PreferenceCategoryKey
+import org.ooni.probe.data.models.PushMessage
 import org.ooni.probe.data.models.ResultModel
 import org.ooni.probe.data.models.RunSpecification
 import org.ooni.probe.data.repositories.AppReviewRepository
@@ -84,6 +85,9 @@ import org.ooni.probe.domain.NoInternetWatcher
 import org.ooni.probe.domain.ObserveAndConfigureAutoRun
 import org.ooni.probe.domain.ObserveAndConfigureAutoUpdate
 import org.ooni.probe.domain.ObserveAndConfigureRunAtStartup
+import org.ooni.probe.domain.push.ObserveAndConfigurePushNotifications
+import org.ooni.probe.domain.push.PushPreferences
+import org.ooni.probe.domain.push.ReceivePushMessage
 import org.ooni.probe.domain.RunBackgroundStateManager
 import org.ooni.probe.domain.RunDescriptors
 import org.ooni.probe.domain.RunNetTest
@@ -135,6 +139,8 @@ import org.ooni.probe.domain.results.GetResults
 import org.ooni.probe.locale.LocaleController
 import org.ooni.probe.shared.ConnectivityMonitor
 import org.ooni.probe.shared.PlatformInfo
+import org.ooni.probe.shared.push.NoPushNotifications
+import org.ooni.probe.shared.push.PushNotifications
 import org.ooni.probe.shared.currentDateFlow
 import org.ooni.probe.shared.monitoring.AppLogger
 import org.ooni.probe.shared.monitoring.CrashMonitoring
@@ -197,6 +203,8 @@ class Dependencies(
     private val getLanguageNameByCode: (String) -> String = { it },
     private val supportedLanguageTags: List<String> = SharedBuildConfig.SUPPORTED_LANGUAGES,
     private val databaseContext: CoroutineContext = Dispatchers.IO,
+    val pushNotifications: PushNotifications = NoPushNotifications,
+    private val showPushMessage: suspend (PushMessage) -> Unit = {},
 ) {
     private val resolverTypeMapper: ResolverTypeMapper by lazy { ResolverTypeMapper() }
 
@@ -557,6 +565,7 @@ class Dependencies(
             observeStorageUsed = getStorageUsed::observe,
             clearStorage = clearStorage::invoke,
             supportsCrashReporting = flavorConfig.isCrashReportingEnabled,
+            supportsPushNotifications = pushNotifications.isSupported,
             knownNetworkType = platformInfo.knownNetworkType,
             knownBatteryState = platformInfo.knownBatteryState,
             languageSupport = platformInfo.languageSupport,
@@ -601,6 +610,28 @@ class Dependencies(
     }
     private val getRunAtStartupSettings by lazy {
         GetRunAtStartupSettings(preferenceRepository::getValueByKey)
+    }
+    private val pushPreferences by lazy { PushPreferences(preferenceRepository) }
+    val observeAndConfigurePushNotifications by lazy {
+        ObserveAndConfigurePushNotifications(
+            backgroundContext = backgroundContext,
+            pushNotifications = pushNotifications,
+            platform = platformInfo.platform,
+            observeEnabled = pushPreferences::observeEnabled,
+            observeLatestNetwork = networkRepository::observeLatestUsed,
+            observeLanguageTag = pushPreferences::observeLanguageTag,
+            getSubscribedTopics = pushPreferences::getSubscribedTopics,
+            setSubscribedTopics = pushPreferences::setSubscribedTopics,
+        )
+    }
+    val receivePushMessage by lazy {
+        ReceivePushMessage(
+            json = json,
+            isEnabled = pushPreferences::isEnabled,
+            getSeenMessageIds = pushPreferences::getSeenMessageIds,
+            setSeenMessageIds = pushPreferences::setSeenMessageIds,
+            showMessage = showPushMessage,
+        )
     }
     val observeAndConfigureRunAtStartup by lazy {
         ObserveAndConfigureRunAtStartup(
