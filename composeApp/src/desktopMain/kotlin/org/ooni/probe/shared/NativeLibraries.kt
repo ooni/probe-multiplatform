@@ -145,7 +145,7 @@ private val javafxLibrary = BundledNativeLibrary(
  */
 private val passportLibrary = BundledNativeLibrary(
     dirName = "passport",
-    fileName = "libuniffi_ooniprobe.dylib",
+    fileName = "libpassport.dylib",
     onResolved = { dir, _ ->
         val sep = File.pathSeparator
         val existing = System.getProperty("jna.library.path").orEmpty()
