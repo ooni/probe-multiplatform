@@ -168,10 +168,10 @@ abstract class ExtractMacOsNativeLibrariesTask : DefaultTask() {
             Plan(
                 jarPattern = Regex("""^passport-macos-.*\.jar$"""),
                 entries = listOf(
-                    "darwin-universal/libuniffi_ooniprobe.dylib" to "passport/darwin-aarch64/libuniffi_ooniprobe.dylib",
-                    "darwin-universal/libuniffi_ooniprobe.dylib" to "passport/darwin-x86-64/libuniffi_ooniprobe.dylib",
-                    "darwin-aarch64/libuniffi_ooniprobe.dylib" to "passport/darwin-aarch64/libuniffi_ooniprobe.dylib",
-                    "darwin-x86-64/libuniffi_ooniprobe.dylib" to "passport/darwin-x86-64/libuniffi_ooniprobe.dylib",
+                    "darwin-universal/libpassport.dylib" to "passport/darwin-aarch64/libpassport.dylib",
+                    "darwin-universal/libpassport.dylib" to "passport/darwin-x86-64/libpassport.dylib",
+                    "darwin-aarch64/libpassport.dylib" to "passport/darwin-aarch64/libpassport.dylib",
+                    "darwin-x86-64/libpassport.dylib" to "passport/darwin-x86-64/libpassport.dylib",
                 ),
                 required = false,
             ),
