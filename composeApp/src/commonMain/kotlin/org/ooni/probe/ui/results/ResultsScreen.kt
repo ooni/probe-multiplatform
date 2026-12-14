@@ -6,11 +6,16 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.WindowInsetsSides
+import androidx.compose.foundation.layout.displayCutout
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
@@ -37,7 +42,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
-import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.state.ToggleableState
@@ -156,6 +160,8 @@ fun ResultsScreen(
                 ResultFiltersRow(
                     filter = state.filter,
                     onOpen = { showFiltersDialog = true },
+                    modifier = Modifier
+                        .windowInsetsPadding(WindowInsets.displayCutout.only(WindowInsetsSides.Horizontal)),
                 )
             }
         } else {
@@ -193,22 +199,19 @@ fun ResultsScreen(
                 },
             )
             Surface(color = MaterialTheme.colorScheme.surfaceContainer) {
-                val toggleState = if (state.areAllSelected) {
-                    ToggleableState.On
-                } else if (state.isAnySelected) {
-                    ToggleableState.Indeterminate
-                } else {
-                    ToggleableState.Off
+                val toggleState = when {
+                    state.areAllSelected -> ToggleableState.On
+                    state.isAnySelected -> ToggleableState.Indeterminate
+                    else -> ToggleableState.Off
                 }
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
                     modifier = Modifier
                         .fillMaxWidth()
+                        .windowInsetsPadding(WindowInsets.displayCutout.only(WindowInsetsSides.Horizontal))
                         .triStateToggleable(
                             state = toggleState,
-                            onClick = {
-                                onEvent(ResultsViewModel.Event.ToggleSelection)
-                            },
+                            onClick = { onEvent(ResultsViewModel.Event.ToggleSelection) },
                             role = Role.Checkbox,
                         ).padding(8.dp),
                 ) {
@@ -219,10 +222,12 @@ fun ResultsScreen(
                     )
                     Text(
                         stringResource(
-                            if (toggleState != ToggleableState.On) {
-                                Res.string.Settings_Websites_Categories_Selection_All
-                            } else {
-                                Res.string.Settings_Websites_Categories_Selection_None
+                            when {
+                                toggleState != ToggleableState.On ->
+                                    Res.string.Settings_Websites_Categories_Selection_All
+
+                                else ->
+                                    Res.string.Settings_Websites_Categories_Selection_None
                             },
                         ),
                     )
@@ -253,16 +258,15 @@ fun ResultsScreen(
 
     if (showDeleteConfirm) {
         DeleteConfirmDialog(
-            message = if (state.selectionEnabled) {
-                pluralStringResource(
+            message = when {
+                state.selectionEnabled -> pluralStringResource(
                     Res.plurals.Modal_DoYouWantToDeleteSomeTests,
                     state.selectedResultsCount,
                     state.selectedResultsCount,
                 )
-            } else if (state.filter.isAll) {
-                stringResource(Res.string.Modal_DoYouWantToDeleteAllTests)
-            } else {
-                stringResource(Res.string.TestResults_Filter_DeleteConfirmation)
+
+                state.filter.isAll -> stringResource(Res.string.Modal_DoYouWantToDeleteAllTests)
+                else -> stringResource(Res.string.TestResults_Filter_DeleteConfirmation)
             },
             onConfirm = {
                 onEvent(ResultsViewModel.Event.DeleteClick)
@@ -292,7 +296,8 @@ fun ResultsScreen(
 fun UploadResults(onUploadClick: () -> Unit) {
     Surface(
         color = MaterialTheme.colorScheme.surfaceContainer,
-        shadowElevation = 2.dp,
+        modifier = Modifier
+            .windowInsetsPadding(WindowInsets.displayCutout.only(WindowInsetsSides.Horizontal)),
     ) {
         Row(
             horizontalArrangement = Arrangement.SpaceBetween,
@@ -363,7 +368,10 @@ private fun Results(
         UploadResults(onUploadClick = { onEvent(ResultsViewModel.Event.UploadClick) })
     }
 
-    Box {
+    Box(
+        modifier = Modifier
+            .windowInsetsPadding(WindowInsets.displayCutout.only(WindowInsetsSides.Horizontal)),
+    ) {
         val lazyListState = rememberLazyListState()
         LazyColumn(state = lazyListState) {
             state.results.forEach { (date, runs) ->
@@ -446,7 +454,11 @@ private fun Results(
 @Composable
 private fun Stats(stats: ResultsStats?) {
     if (stats == null) return
-    Surface(color = MaterialTheme.colorScheme.primaryContainer) {
+    Surface(
+        color = MaterialTheme.colorScheme.primaryContainer,
+        modifier = Modifier
+            .windowInsetsPadding(WindowInsets.displayCutout.only(WindowInsetsSides.Horizontal)),
+    ) {
         Row(
             modifier = Modifier
                 .fillMaxWidth()
@@ -557,7 +569,6 @@ private fun ResultDateHeader(date: LocalDate) {
         style = MaterialTheme.typography.labelLarge,
         modifier = Modifier
             .fillMaxWidth()
-            .shadow(1.dp)
             .background(MaterialTheme.colorScheme.background)
             .padding(horizontal = 16.dp, vertical = 4.dp),
     )

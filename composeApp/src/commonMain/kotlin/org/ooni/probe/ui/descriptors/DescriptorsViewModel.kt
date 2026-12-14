@@ -232,10 +232,10 @@ class DescriptorsViewModel(
                         }
                     }
                 }
-                 else -> {
-                     // Without titles, all descriptors are shown as a single group
-                     orderedSections.flatMap { it.second }.toDescriptorListItems()
-                 }
+                else -> {
+                    // Without titles, all descriptors are shown as a single group
+                    orderedSections.flatMap { it.second }.toDescriptorListItems()
+                }
             }
         }
 

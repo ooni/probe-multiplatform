@@ -86,12 +86,13 @@ import org.ooni.probe.ui.shared.isoFormat
 fun ResultFiltersRow(
     filter: ResultFilter,
     onOpen: () -> Unit,
+    modifier: Modifier = Modifier,
 ) {
     if (filter.isAll) return
 
     Row(
         verticalAlignment = Alignment.CenterVertically,
-        modifier = Modifier
+        modifier = modifier
             .fillMaxWidth()
             .clickable { onOpen() }
             .padding(start = 16.dp, end = 4.dp),

@@ -8,13 +8,17 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.defaultMinSize
+import androidx.compose.foundation.layout.displayCutout
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBars
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
@@ -94,6 +98,7 @@ fun DescriptorsScreen(
                     filterText = state.filterText,
                     onEvent = onEvent,
                 )
+
                 else -> RegularTopAppBar(
                     canPullToRefresh = state.canPullToRefresh,
                     isRefreshing = state.isRefreshing,
@@ -101,11 +106,14 @@ fun DescriptorsScreen(
                 )
             }
 
-            Box {
+            Box(
+                modifier = Modifier
+                    .windowInsetsPadding(WindowInsets.displayCutout.only(WindowInsetsSides.Horizontal)),
+            ) {
                 val lazyListState = rememberLazyListState()
                 LazyColumn(
                     modifier = Modifier.testTag("Descriptors-List"),
-                    contentPadding = PaddingValues(top = 8.dp, bottom = 16.dp),
+                    contentPadding = PaddingValues(vertical = 16.dp),
                     verticalArrangement = Arrangement.spacedBy(ListDefaults.ItemGap),
                     state = lazyListState,
                 ) {
@@ -265,7 +273,7 @@ private fun TestDescriptorSectionTitle(
         verticalAlignment = Alignment.CenterVertically,
         modifier = Modifier
             .fillMaxWidth()
-            .padding(top = 8.dp)
+            .padding(top = 4.dp)
             .clickable { onToggleSection() }
             .padding(horizontal = 16.dp)
             .defaultMinSize(minHeight = 40.dp)
@@ -307,6 +315,36 @@ fun DashboardScreenPreview() {
                                 name = "Custom Test",
                             ),
                         ),
+                        DescriptorItem(
+                            descriptor = Descriptor(
+                                id = Descriptor.Id(value = "00104"),
+                                name = "Websites",
+                            ),
+                        ),
+                        DescriptorItem(
+                            descriptor = Descriptor(
+                                id = Descriptor.Id(value = "00105"),
+                                name = "Instant Messaging",
+                            ),
+                        ),
+                    ),
+                    collapsedSections = emptySet(),
+                    filterText = null,
+                ),
+            ),
+            onEvent = {},
+        )
+    }
+}
+
+@Preview
+@Composable
+fun DashboardScreenWithoutSectionsPreview() {
+    AppTheme {
+        DescriptorsScreen(
+            state = DescriptorsViewModel.State(
+                items = DescriptorsViewModel.buildListItems(
+                    descriptors = listOf(
                         DescriptorItem(
                             descriptor = Descriptor(
                                 id = Descriptor.Id(value = "00104"),
