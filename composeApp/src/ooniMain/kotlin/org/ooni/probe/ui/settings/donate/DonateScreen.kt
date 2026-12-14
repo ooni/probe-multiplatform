@@ -5,12 +5,16 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.defaultMinSize
+import androidx.compose.foundation.layout.displayCutout
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.navigationBars
+import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
@@ -36,6 +40,7 @@ import ooniprobe.composeapp.generated.resources.Settings_Donate_Action_Error
 import ooniprobe.composeapp.generated.resources.Settings_Donate_Action_Warning_ExternalBrowser
 import ooniprobe.composeapp.generated.resources.Settings_Donate_Heading
 import ooniprobe.composeapp.generated.resources.Settings_Donate_SubHeading
+import ooniprobe.composeapp.generated.resources.Settings_Donate_Support_Item_Analysis
 import ooniprobe.composeapp.generated.resources.Settings_Donate_Support_Item_OpenData
 import ooniprobe.composeapp.generated.resources.Settings_Donate_Support_Item_OpenSource
 import ooniprobe.composeapp.generated.resources.Settings_Donate_Support_Item_Research
@@ -87,7 +92,7 @@ fun DonateScreen(
                             MaterialTheme.colorScheme.surface,
                         ),
                     ),
-                ),
+                ).windowInsetsPadding(WindowInsets.displayCutout.only(WindowInsetsSides.Horizontal)),
         ) {
             Image(
                 painterResource(Res.drawable.donate_octopus_1),
@@ -150,6 +155,11 @@ fun DonateScreen(
                         Text(
                             bullet +
                                 stringResource(Res.string.Settings_Donate_Support_Item_OpenSource),
+                            modifier = Modifier.padding(bottom = 4.dp),
+                        )
+                        Text(
+                            bullet +
+                                stringResource(Res.string.Settings_Donate_Support_Item_Analysis),
                             modifier = Modifier.padding(bottom = 4.dp),
                         )
                         Text(

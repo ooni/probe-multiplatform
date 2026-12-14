@@ -30,16 +30,16 @@ class PassportHttpClient(
     private val passportAuthRegister: PassportAuthRegister,
     private val passportAuthSubmit: PassportAuthSubmit,
     private val getProxyOption: () -> Flow<ProxyOption>,
-    private val getProtocolVersion: () -> String,
+    private val buildPassportUserAgent: () -> String,
     private val backgroundContext: CoroutineContext,
     private val isOnline: () -> Boolean,
 ) {
     private suspend fun resolveProxy(): String? = getProxyOption().first().value.takeIf { it.isNotEmpty() }
 
-    private suspend fun commonHeaders(): List<PassportBridge.KeyValue> {
-        val protocolVersion = getProtocolVersion().takeIf { it.isNotEmpty() } ?: return emptyList()
-        return listOf(PassportBridge.KeyValue("X-Protocol-Version", protocolVersion))
-    }
+    private fun commonHeaders(): List<PassportBridge.KeyValue> =
+        listOf(
+            PassportBridge.KeyValue("X-OO-User-Agent", buildPassportUserAgent()),
+        )
 
     suspend fun get(
         url: String,
@@ -53,6 +53,7 @@ class PassportHttpClient(
                 query = emptyList(),
                 proxy = proxy,
                 timeout = timeout,
+                userAgent = buildPassportUserAgent(),
             )
         }
 
@@ -68,6 +69,7 @@ class PassportHttpClient(
                 payload = payload,
                 proxy = proxy,
                 timeout = timeout,
+                userAgent = buildPassportUserAgent(),
             )
         }
 
@@ -85,6 +87,7 @@ class PassportHttpClient(
                 manifestVersion = manifestVersion,
                 proxy = proxy,
                 timeout = timeout,
+                userAgent = buildPassportUserAgent(),
             )
         }
 
@@ -106,6 +109,7 @@ class PassportHttpClient(
                 proxy = proxy,
                 timeout = timeout,
                 credentialConfig = credentialConfig,
+                userAgent = buildPassportUserAgent(),
             )
         }
 

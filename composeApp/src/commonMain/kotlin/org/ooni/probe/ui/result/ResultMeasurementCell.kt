@@ -20,6 +20,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.compose.ui.unit.dp
 import ooniprobe.composeapp.generated.resources.Common_Collapse
 import ooniprobe.composeapp.generated.resources.Common_Expand
@@ -44,13 +45,19 @@ import ooniprobe.composeapp.generated.resources.ic_shield_warning
 import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
 import org.ooni.engine.models.TestType
+import org.ooni.engine.models.WebConnectivityCategory
 import org.ooni.passport.models.VerificationStatus
 import org.ooni.probe.data.models.MeasurementModel
 import org.ooni.probe.data.models.MeasurementWithUrl
+import org.ooni.probe.data.models.ResultModel
+import org.ooni.probe.data.models.UrlModel
 import org.ooni.probe.ui.result.ResultViewModel.MeasurementGroupItem.Group
 import org.ooni.probe.ui.shared.DISABLED_ALPHA
 import org.ooni.probe.ui.shared.applyIf
+import org.ooni.probe.ui.theme.AppTheme
 import org.ooni.probe.ui.theme.LocalCustomColors
+
+val STATUS_ICON_SIZE = 20.dp
 
 @Composable
 fun ResultMeasurementCell(
@@ -60,6 +67,7 @@ fun ResultMeasurementCell(
 ) {
     val measurement = item.measurement
     val test = measurement.test
+    val showMissingUpload = isResultDone && measurement.isDoneAndMissingUpload
     Row(
         verticalAlignment = Alignment.CenterVertically,
         modifier = Modifier
@@ -70,13 +78,16 @@ fun ResultMeasurementCell(
             .padding(16.dp),
     ) {
         TestName(test, item, modifier = Modifier.weight(1f))
-        if (isResultDone && measurement.isDoneAndMissingUpload) {
+        if (showMissingUpload) {
             MissingUploadIcon(
                 measurement = measurement,
-                modifier = Modifier.padding(end = 16.dp),
+                modifier = Modifier,
             )
         }
         if (measurement.isDone || isResultDone) {
+            if (showMissingUpload) {
+                Spacer(Modifier.width(8.dp))
+            }
             MeasurementStatusIcon(
                 measurement = measurement,
                 isResultDone = isResultDone,
@@ -85,10 +96,9 @@ fun ResultMeasurementCell(
                 measurement = measurement,
                 modifier = Modifier.padding(start = 4.dp),
             )
-            Spacer(Modifier.width(16.dp))
         } else if (!isResultDone) {
             CircularProgressIndicator(
-                modifier = Modifier.padding(horizontal = 16.dp).size(24.dp),
+                modifier = Modifier.size(STATUS_ICON_SIZE),
             )
         }
     }
@@ -102,18 +112,16 @@ private fun MissingUploadIcon(
     Icon(
         painterResource(Res.drawable.ic_cloud_off),
         contentDescription = stringResource(
-            if (measurement.isUploadFailed) {
-                Res.string.Modal_UploadFailed_Title
-            } else {
-                Res.string.Snackbar_ResultsNotUploaded_Text
+            when {
+                measurement.isUploadFailed -> Res.string.Modal_UploadFailed_Title
+                else -> Res.string.Snackbar_ResultsNotUploaded_Text
             },
         ),
-        tint = if (measurement.isUploadFailed) {
-            MaterialTheme.colorScheme.error
-        } else {
-            LocalContentColor.current
+        tint = when {
+            measurement.isUploadFailed -> MaterialTheme.colorScheme.error
+            else -> LocalContentColor.current
         },
-        modifier = modifier.size(24.dp),
+        modifier = modifier.size(STATUS_ICON_SIZE),
     )
 }
 
@@ -140,7 +148,7 @@ private fun MeasurementStatusIcon(
             },
         ),
         tint = Color.Unspecified,
-        modifier = modifier.size(24.dp),
+        modifier = modifier.size(STATUS_ICON_SIZE),
     )
 }
 
@@ -171,7 +179,7 @@ private fun VerificationStatusIcon(
                 VerificationStatus.Failed -> MaterialTheme.colorScheme.error
                 else -> MaterialTheme.colorScheme.onSurfaceVariant
             },
-            modifier = modifier.size(16.dp),
+            modifier = modifier.size(STATUS_ICON_SIZE),
         )
     }
 }
@@ -199,12 +207,10 @@ private fun TestName(
         )
     }
     Text(
-        text = if (test == TestType.WebConnectivity && item.url != null) {
-            item.url.url
-        } else if (test is TestType.Experimental) {
-            test.name
-        } else {
-            stringResource(test.labelRes)
+        text = when (test) {
+            TestType.WebConnectivity if item.url != null -> item.url.url
+            is TestType.Experimental -> test.name
+            else -> stringResource(test.labelRes)
         },
         maxLines = 1,
         overflow = TextOverflow.Ellipsis,
@@ -224,23 +230,22 @@ fun ResultGroupMeasurementCell(
         modifier = Modifier
             .fillMaxWidth()
             .clickable { onDropdownToggled() }
-            .padding(horizontal = 16.dp, vertical = 4.dp),
+            .padding(vertical = 4.dp),
     ) {
+        Spacer(Modifier.width(16.dp))
         TestName(item.test, item.measurements.first(), modifier = Modifier.weight(1f))
         IconButton(onClick = { onDropdownToggled() }) {
             Icon(
                 painterResource(
-                    if (item.isExpanded) {
-                        Res.drawable.ic_keyboard_arrow_up
-                    } else {
-                        Res.drawable.ic_keyboard_arrow_down
+                    when {
+                        item.isExpanded -> Res.drawable.ic_keyboard_arrow_up
+                        else -> Res.drawable.ic_keyboard_arrow_down
                     },
                 ),
                 contentDescription = stringResource(
-                    if (item.isExpanded) {
-                        Res.string.Common_Collapse
-                    } else {
-                        Res.string.Common_Expand
+                    when {
+                        item.isExpanded -> Res.string.Common_Collapse
+                        else -> Res.string.Common_Expand
                     },
                 ),
             )
@@ -255,3 +260,180 @@ fun ResultGroupMeasurementCell(
         }
     }
 }
+
+@PreviewLightDark
+@Composable
+fun ResultMeasurementCellPreview() {
+    AppTheme {
+        Column {
+            ResultMeasurementCell(
+                item = previewMeasurementItem(
+                    test = TestType.WebConnectivity,
+                    url = previewUrl("https://www.example.org", WebConnectivityCategory.NEWS),
+                    isDone = true,
+                    isUploaded = true,
+                    verificationStatus = VerificationStatus.Verified,
+                ),
+                isResultDone = true,
+                onClick = {},
+            )
+            ResultMeasurementCell(
+                item = previewMeasurementItem(
+                    test = TestType.WebConnectivity,
+                    url = previewUrl(
+                        "https://www.a-very-long-domain-name-that-should-be-truncated.org/some/path",
+                        WebConnectivityCategory.HUMR,
+                    ),
+                    isDone = true,
+                    isAnomaly = true,
+                    isUploaded = true,
+                    verificationStatus = VerificationStatus.Failed,
+                ),
+                isResultDone = true,
+                onClick = {},
+            )
+            ResultMeasurementCell(
+                item = previewMeasurementItem(
+                    test = TestType.Signal,
+                    isDone = true,
+                    isUploaded = false,
+                    verificationStatus = VerificationStatus.Unverified,
+                ),
+                isResultDone = true,
+                onClick = {},
+            )
+            ResultMeasurementCell(
+                item = previewMeasurementItem(
+                    test = TestType.Tor,
+                    isDone = true,
+                    isFailed = true,
+                    isUploadFailed = true,
+                ),
+                isResultDone = true,
+                onClick = {},
+            )
+            ResultMeasurementCell(
+                item = previewMeasurementItem(
+                    test = TestType.Experimental("echcheck"),
+                    isDone = false,
+                ),
+                isResultDone = true,
+                onClick = {},
+            )
+        }
+    }
+}
+
+@PreviewLightDark
+@Composable
+fun ResultMeasurementCellRunningPreview() {
+    AppTheme {
+        Column {
+            ResultMeasurementCell(
+                item = previewMeasurementItem(
+                    test = TestType.Whatsapp,
+                    isDone = true,
+                    isUploaded = true,
+                ),
+                isResultDone = false,
+                onClick = {},
+            )
+            ResultMeasurementCell(
+                item = previewMeasurementItem(
+                    test = TestType.Telegram,
+                    isDone = false,
+                ),
+                isResultDone = false,
+                onClick = {},
+            )
+        }
+    }
+}
+
+@PreviewLightDark
+@Composable
+fun ResultGroupMeasurementCellPreview() {
+    AppTheme {
+        Column {
+            ResultGroupMeasurementCell(
+                item = previewGroup(isExpanded = false),
+                isResultDone = true,
+                onClick = {},
+                onDropdownToggled = {},
+            )
+            ResultGroupMeasurementCell(
+                item = previewGroup(isExpanded = true, isRunning = true),
+                isResultDone = true,
+                onClick = {},
+                onDropdownToggled = {},
+            )
+        }
+    }
+}
+
+private fun previewGroup(
+    isExpanded: Boolean,
+    isRunning: Boolean = false,
+): Group {
+    val test = TestType.Experimental("openvpn")
+    return Group(
+        test = test,
+        measurements = listOf(
+            previewMeasurementItem(
+                test = test,
+                isDone = true,
+                isFailed = true,
+                isUploaded = true,
+            ),
+            previewMeasurementItem(
+                test = test,
+                isDone = true,
+                isAnomaly = true,
+                isUploaded = true,
+                verificationStatus = VerificationStatus.Verified,
+            ),
+            previewMeasurementItem(
+                test = test,
+                isDone = !isRunning,
+                isUploaded = false,
+            ),
+        ),
+        isExpanded = isExpanded,
+    )
+}
+
+private fun previewUrl(
+    url: String,
+    category: WebConnectivityCategory,
+) = UrlModel(
+    id = UrlModel.Id(1),
+    url = url,
+    category = category,
+    countryCode = null,
+)
+
+private fun previewMeasurementItem(
+    test: TestType,
+    url: UrlModel? = null,
+    isDone: Boolean,
+    isUploaded: Boolean = false,
+    isFailed: Boolean = false,
+    isUploadFailed: Boolean = false,
+    isAnomaly: Boolean = false,
+    verificationStatus: VerificationStatus? = null,
+) = MeasurementWithUrl(
+    measurement = MeasurementModel(
+        id = MeasurementModel.Id(1),
+        test = test,
+        isDone = isDone,
+        isUploaded = isUploaded,
+        isFailed = isFailed,
+        isUploadFailed = isUploadFailed,
+        isAnomaly = isAnomaly,
+        reportId = null,
+        verificationStatus = verificationStatus,
+        urlId = url?.id,
+        resultId = ResultModel.Id(1),
+    ),
+    url = url,
+)

@@ -85,6 +85,7 @@ class PreferenceRepository(
             SettingsKey.MMDB_LAST_CHECK,
             SettingsKey.LAST_ARTICLES_REFRESH,
             SettingsKey.LAST_ARTICLES_REFRESH_ATTEMPT,
+            SettingsKey.BACKGROUND_WORK_LIMIT_REACHED_AT,
             -> PreferenceKey.LongKey(longPreferencesKey(preferenceKey))
 
             SettingsKey.MMDB_VERSION,
@@ -251,6 +252,5 @@ class PreferenceRepository(
             .map { it.contains(preferenceKeyFromSettingsKey(key).preferenceKey) }
             .firstOrNull() ?: false
 
-    private fun NetTest.defaultPreferenceValue(isAutoRun: Boolean): Boolean =
-        if (isAutoRun) test.isBackgroundRunEnabled else test.isManualRunEnabled
+    private fun NetTest.defaultPreferenceValue(isAutoRun: Boolean): Boolean = if (isAutoRun) isBackgroundRunEnabled else isManualRunEnabled
 }

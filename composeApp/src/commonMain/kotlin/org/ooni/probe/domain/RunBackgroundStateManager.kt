@@ -6,6 +6,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.getAndUpdate
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.update
 import org.ooni.probe.data.models.RunBackgroundState
@@ -14,7 +15,9 @@ import org.ooni.probe.data.models.TestRunError
 class RunBackgroundStateManager {
     private val state = MutableStateFlow<RunBackgroundState>(RunBackgroundState.Idle)
     private val errors = MutableSharedFlow<TestRunError>(extraBufferCapacity = 1)
-    private val cancelListeners = mutableListOf<() -> Unit>()
+
+    // Immutable list in a StateFlow: thread-safe updates in common code
+    private val cancelListeners = MutableStateFlow<List<() -> Unit>>(emptyList())
 
     // State
 
@@ -41,13 +44,13 @@ class RunBackgroundStateManager {
     // Cancels
 
     fun addCancelListener(listener: () -> Unit): CancelListenerCallback {
-        cancelListeners.add(listener)
-        return CancelListenerCallback { cancelListeners.remove(listener) }
+        cancelListeners.update { it + listener }
+        return CancelListenerCallback { cancelListeners.update { it - listener } }
     }
 
     fun cancel() {
-        cancelListeners.forEach { it() }
-        cancelListeners.clear()
+        // Take a snapshot: listeners dismiss themselves from other threads while we iterate
+        cancelListeners.getAndUpdate { emptyList() }.forEach { it() }
     }
 }
 

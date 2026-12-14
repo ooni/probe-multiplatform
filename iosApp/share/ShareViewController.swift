@@ -1,13 +1,14 @@
 import UIKit
 import Social
 import CoreServices
+import UniformTypeIdentifiers
 
 /// Share controller handles action of receiving share action and
 /// launching the app with appropriate arguments ``incomingURL``.
 class ShareViewController: UIViewController {
 
-    private let typeText = String(kUTTypeText)
-    private let typeURL = String(kUTTypeURL)
+    private let typeText = UTType.text.identifier
+    private let typeURL = UTType.url.identifier
     private let appURL = "ooni://nettest"
 
     override func viewDidAppear(_ animated: Bool) {
@@ -62,31 +63,18 @@ class ShareViewController: UIViewController {
 
 
     private func openMainApp(_ urlString: String) {
-
-        let dict: NSDictionary = [
-            "urls": [
-                urlString
-            ],
+        let queryItems = [
+            URLQueryItem(name: "url", value: urlString)
         ]
-        do {
-            let data = try JSONSerialization.data(withJSONObject: dict, options: JSONSerialization.WritingOptions.prettyPrinted)
-
-            let json = NSString(data: data, encoding: String.Encoding.utf8.rawValue)
-            let queryItems = [
-                URLQueryItem(name: "url", value: urlString)
-            ]
-            var urlComps = URLComponents(string: appURL)!
-            urlComps.queryItems = queryItems
-            let result = urlComps.url!
-            self.extensionContext?.completeRequest(returningItems: nil, completionHandler: { _ in
-                self.openURL(result)
-            })
-        } catch let error  {
-            NSLog("something went wrong with parsing json",error.localizedDescription)
-        }
+        var urlComps = URLComponents(string: appURL)!
+        urlComps.queryItems = queryItems
+        let result = urlComps.url!
+        self.extensionContext?.completeRequest(returningItems: nil, completionHandler: { _ in
+            _ = self.openURL(result)
+        })
     }
 
-    // Courtesy: https://stackoverflow.com/a/44499222/13363449 👇🏾
+    // Courtesy: https://stackoverflow.com/a/44499222/13363449 👇 application perform selector
     // Function must be named exactly like this so a selector can be found by the compiler!
     // Anyway - it's another selector in another instance that would be "performed" instead.
     @objc private func openURL(_ url: URL) -> Bool {

@@ -20,6 +20,7 @@ import org.ooni.engine.ResolverTypeFinder
 import org.ooni.engine.ResolverTypeMapper
 import org.ooni.engine.SecureStorage
 import org.ooni.engine.TaskEventMapper
+import org.ooni.passport.BuildPassportUserAgent
 import org.ooni.passport.PassportBridge
 import org.ooni.passport.PassportGet
 import org.ooni.passport.PassportHttpClient
@@ -58,6 +59,7 @@ import org.ooni.probe.data.repositories.PreferenceRepository
 import org.ooni.probe.data.repositories.ResultRepository
 import org.ooni.probe.data.repositories.TestDescriptorRepository
 import org.ooni.probe.data.repositories.UrlRepository
+import org.ooni.probe.domain.BackgroundWorkLimit
 import org.ooni.probe.domain.BootstrapPreferences
 import org.ooni.probe.domain.BuildCheckInRequest
 import org.ooni.probe.domain.CheckAutoRunConstraints
@@ -331,6 +333,13 @@ class Dependencies(
         AcceptDescriptorUpdate(
             saveTestDescriptors = saveTestDescriptors::invoke,
             updateState = descriptorUpdateStateManager::update,
+        )
+    }
+    val backgroundWorkLimit by lazy {
+        BackgroundWorkLimit(
+            getPreference = preferenceRepository::getValueByKey,
+            setPreference = preferenceRepository::setValueByKey,
+            removePreference = preferenceRepository::remove,
         )
     }
     val bootstrapPreferences by lazy {
@@ -625,6 +634,15 @@ class Dependencies(
         )
     }
 
+    val buildPassportUserAgent by lazy {
+        BuildPassportUserAgent(
+            getProtocolVersion = passportBridge::getProtocolVersion,
+            getEngineVersion = oonimkallBridge::engineVersion,
+            getEngineName = oonimkallBridge::engineName,
+            platform = platformInfo.platform,
+        )
+    }
+
     @get:VisibleForTesting
     val passportHttpClient by lazy {
         PassportHttpClient(
@@ -633,7 +651,7 @@ class Dependencies(
             passportAuthRegister = passportBridge::userAuthRegister,
             passportAuthSubmit = passportBridge::userAuthSubmit,
             getProxyOption = proxyManager::selected,
-            getProtocolVersion = passportBridge::getProtocolVersion,
+            buildPassportUserAgent = buildPassportUserAgent::invoke,
             backgroundContext = backgroundContext,
             isOnline = connectivityMonitor::isOnline,
         )

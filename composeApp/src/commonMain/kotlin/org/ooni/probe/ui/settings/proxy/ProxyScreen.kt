@@ -4,11 +4,16 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.defaultMinSize
+import androidx.compose.foundation.layout.displayCutout
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
@@ -78,7 +83,11 @@ fun ProxyScreen(
                 NavigationBackButton({ onEvent(ProxyViewModel.Event.BackClicked) })
             },
         )
-        Box(Modifier.fillMaxSize()) {
+        Box(
+            Modifier
+                .fillMaxSize()
+                .windowInsetsPadding(WindowInsets.displayCutout.only(WindowInsetsSides.Horizontal)),
+        ) {
             val lazyListState = rememberLazyListState()
             LazyColumn(
                 state = lazyListState,
@@ -174,8 +183,10 @@ private fun TestProxyStateText(state: TestProxy.State) {
     val contentColor = when (state) {
         TestProxy.State.Testing ->
             MaterialTheme.colorScheme.onBackground.copy(alpha = DISABLED_ALPHA)
+
         TestProxy.State.Unavailable ->
             MaterialTheme.colorScheme.error
+
         TestProxy.State.Available ->
             LocalCustomColors.current.success
     }

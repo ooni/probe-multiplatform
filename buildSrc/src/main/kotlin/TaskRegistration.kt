@@ -6,6 +6,7 @@ import ooni.desktop.registerDesktopCaptureMacAppStoreTask
 import ooni.desktop.registerDesktopCaptureMicrosoftStoreTask
 import ooni.desktop.registerDesktopCaptureScreensTask
 import ooni.desktop.registerPrepareDesktopResourcesTask
+import ooni.ios.UpdateIosSwiftPackageTask
 import ooni.jna.ExtractMacOsNativeLibrariesTask
 import ooni.sparkle.GenerateSparkleAppCastTask
 import ooni.sparkle.SetupSparkleTask
@@ -34,7 +35,42 @@ import java.io.File
 fun Project.registerTasks(config: AppConfig) {
     registerAndroidTasks(config)
     registerResourceTasks(config)
+    registerIosTasks()
     configureLibraryTaskDependencies()
+}
+
+/**
+ * Registers the tasks that refresh the local Swift packages in iosApp/Packages from the files
+ * published with upstream GitHub releases (see [UpdateIosSwiftPackageTask]):
+ *
+ * - `updateIosOonimkallPackage`: Package.swift from ooni/probe-cli;
+ * - `updateIosPassportPackage`: Package.swift and the UniFFI bindings from ooni/ooniprobe-rs.
+ *
+ * By default each task uses the release for the version in gradle/libs.versions.toml
+ * (`v<oonimkall>`, `v<passport>`); `--tag=<tag>` picks another one, e.g. `--tag=rolling`.
+ * Only :composeApp declares these packages (swiftPMDependencies), so only it gets the tasks.
+ */
+private fun Project.registerIosTasks() {
+    if (path != ":composeApp") return
+    val libs = extensions.getByType<VersionCatalogsExtension>().named("libs")
+    fun version(name: String) = libs.findVersion(name).get().requiredVersion
+    val packages = rootProject.layout.projectDirectory.dir("iosApp/Packages")
+
+    tasks.register("updateIosOonimkallPackage", UpdateIosSwiftPackageTask::class) {
+        description = "Updates iosApp/Packages/Oonimkall from an ooni/probe-cli release."
+        repository.set("ooni/probe-cli")
+        releaseVersion.set(version("oonimkall"))
+        files.put("Package.swift", "Package.swift")
+        packageDir.set(packages.dir("Oonimkall"))
+    }
+    tasks.register("updateIosPassportPackage", UpdateIosSwiftPackageTask::class) {
+        description = "Updates iosApp/Packages/Passport from an ooni/ooniprobe-rs release."
+        repository.set("ooni/ooniprobe-rs")
+        releaseVersion.set(version("passport"))
+        files.put("Package.swift", "Package.swift")
+        files.put("ooniprobe.swift", "Sources/Passport/ooniprobe.swift")
+        packageDir.set(packages.dir("Passport"))
+    }
 }
 
 /**
@@ -140,6 +176,7 @@ fun Project.registerBuildConfigTasks(supportedLanguages: List<String>) {
     val versionName = libs.findVersion("app-versionName").get().requiredVersion
     val versionCode = libs.findVersion("app-versionCode").get().requiredVersion.toInt()
     val passportVersion = libs.findVersion("passport").get().requiredVersion
+    val engineVersion = libs.findVersion("oonimkall").get().requiredVersion
     val isDebug = isDebugTaskRequested()
     val dist = distribution()
     val buildDirPath = layout.buildDirectory.get().asFile.absolutePath
@@ -155,6 +192,7 @@ fun Project.registerBuildConfigTasks(supportedLanguages: List<String>) {
         inputs.property("versionName", versionName)
         inputs.property("versionCode", versionCode)
         inputs.property("passportVersion", passportVersion)
+        inputs.property("engineVersion", engineVersion)
         inputs.property("supportedLanguages", languageTags)
         outputs.dir(outputDir)
         doLast {
@@ -169,6 +207,7 @@ fun Project.registerBuildConfigTasks(supportedLanguages: List<String>) {
                 |    const val VERSION_NAME = "$versionName"
                 |    const val VERSION_CODE = $versionCode
                 |    const val PASSPORT_VERSION = "$passportVersion"
+                |    const val ENGINE_VERSION = "$engineVersion"
                 |    val SUPPORTED_LANGUAGES = listOf($supportedLanguagesLiteral)
                 |}
                 """.trimMargin(),
@@ -694,17 +733,21 @@ private fun Project.macOsCodeSign(path: String) {
 }
 
 private fun Project.registerResourceTasks(config: AppConfig) {
+    // Resolved at configuration time: the configuration cache forbids
+    // accessing Task.project during execution.
+    val projectDir = projectDir.absolutePath
+    val brandingFolder = config.folder
+
     tasks.register("copyBrandingToCommonResources") {
         group = "ooni"
         description = "Copy branding resources to common resources directory"
         doLast {
-            val projectDir = project.projectDir.absolutePath
             copyRecursive(
-                from = File(projectDir, "src/${config.folder}/res"),
+                from = File(projectDir, "src/$brandingFolder/res"),
                 to = File(projectDir, "src/commonMain/res"),
             )
             copyRecursive(
-                from = File(projectDir, "src/${config.folder}/composeResources"),
+                from = File(projectDir, "src/$brandingFolder/composeResources"),
                 to = File(projectDir, "src/commonMain/composeResources"),
             )
         }
@@ -714,8 +757,6 @@ private fun Project.registerResourceTasks(config: AppConfig) {
         group = "ooni"
         description = "Clean copied common resources from flavor directories"
         doLast {
-            val projectDir = project.projectDir.absolutePath
-
             deleteFilesFromGitIgnore("$projectDir/src/commonMain/res")
             deleteFilesFromGitIgnore("$projectDir/src/commonMain/resources")
             deleteFilesFromGitIgnore("$projectDir/src/commonMain/composeResources")

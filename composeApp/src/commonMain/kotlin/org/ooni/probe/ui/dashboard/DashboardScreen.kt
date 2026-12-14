@@ -2,30 +2,32 @@ package org.ooni.probe.ui.dashboard
 
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.asPaddingValues
+import androidx.compose.foundation.layout.displayCutout
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBars
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.ColorFilter
@@ -36,7 +38,6 @@ import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.tooling.preview.Preview
-import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import ooniprobe.composeapp.generated.resources.Common_Dismiss
@@ -65,6 +66,7 @@ import org.ooni.probe.data.models.ArticleModel
 import org.ooni.probe.data.models.RunBackgroundState
 import org.ooni.probe.ui.articles.ArticleCard
 import org.ooni.probe.ui.shared.IgnoreBatteryOptimizationDialog
+import org.ooni.probe.ui.shared.ListDefaults
 import org.ooni.probe.ui.shared.TestRunErrorMessages
 import org.ooni.probe.ui.shared.VerticalScrollbar
 import org.ooni.probe.ui.shared.isHeightCompact
@@ -113,7 +115,9 @@ fun DashboardScreen(
             )
             Column(
                 horizontalAlignment = Alignment.CenterHorizontally,
-                modifier = Modifier.fillMaxWidth(),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .windowInsetsPadding(WindowInsets.displayCutout.only(WindowInsetsSides.Horizontal)),
             ) {
                 RunBackgroundStateSection(state.runBackgroundState, onEvent)
 
@@ -124,7 +128,11 @@ fun DashboardScreen(
         }
 
         // Scrollable Content
-        Box(Modifier.fillMaxSize()) {
+        Box(
+            Modifier
+                .fillMaxSize()
+                .windowInsetsPadding(WindowInsets.displayCutout.only(WindowInsetsSides.Horizontal)),
+        ) {
             val scrollState = rememberScrollState()
             Column(
                 horizontalAlignment = Alignment.CenterHorizontally,
@@ -312,25 +320,27 @@ private fun ArticlesSection(
 ) {
     if (!OrganizationConfig.hasOoniNews || articles.isEmpty()) return
 
-    HorizontalDivider(
-        thickness = Dp.Hairline,
-        modifier = Modifier.padding(vertical = 16.dp),
-    )
-
     Text(
         stringResource(Res.string.Dashboard_Articles_Title),
         style = MaterialTheme.typography.dashboardSectionTitle,
         modifier = Modifier
             .fillMaxWidth()
             .padding(horizontal = 16.dp)
-            .padding(bottom = 16.dp),
+            .padding(top = 16.dp, bottom = 12.dp),
     )
 
-    articles.forEach { article ->
-        ArticleCard(
-            article = article,
-            onClick = { onEvent(DashboardViewModel.Event.ArticleClicked(article)) },
-        )
+    Column(
+        verticalArrangement = Arrangement.spacedBy(ListDefaults.ItemGap),
+        modifier = Modifier.padding(horizontal = 16.dp),
+    ) {
+        articles.forEachIndexed { index, article ->
+            ArticleCard(
+                article = article,
+                onClick = { onEvent(DashboardViewModel.Event.ArticleClicked(article)) },
+                isFirst = index == 0,
+                isLast = index == articles.lastIndex,
+            )
+        }
     }
 
     if (showReadMore) {

@@ -37,7 +37,7 @@ import org.ooni.probe.data.models.RunBackgroundState
 import org.ooni.probe.data.models.RunSpecification
 import org.ooni.probe.di.Dependencies
 import org.ooni.probe.domain.UploadMissingMeasurements
-import org.ooni.probe.ui.primaryColor
+import org.ooni.probe.ui.primaryLight
 import kotlin.coroutines.cancellation.CancellationException
 import kotlin.math.roundToInt
 import kotlin.time.Duration.Companion.milliseconds
@@ -60,6 +60,8 @@ class RunWorker(
 
     private val stopRunReceiver by lazy { StopRunReceiver() }
 
+    private val backgroundWorkLimit by lazy { dependencies.backgroundWorkLimit }
+
     override suspend fun getForegroundInfo(): ForegroundInfo {
         buildNotificationChannelIfNeeded()
         val notification = buildNotification(RunBackgroundState.RunningTests())
@@ -68,6 +70,12 @@ class RunWorker(
 
     override suspend fun doWork(): Result {
         Logger.i("Run Worker: start")
+        // Bail out before setForeground
+        if (backgroundWorkLimit.isExhausted()) {
+            Logger.i("Run Worker: skipped, background work limit still exhausted")
+            return Result.failure()
+        }
+
         try {
             setForeground(getForegroundInfo())
         } catch (e: IllegalStateException) {
@@ -81,13 +89,12 @@ class RunWorker(
 
         try {
             registerReceiver()
-            work()
+            runStoppable(onStopped = ::onStoppedBySystem) { work() }
         } catch (_: CancellationException) {
+            // Fallback; no-op if onStoppedBySystem already interrupted the engine
+            cancelCurrentTest()
             if (isStopped) {
-                Logger.w(
-                    "Run Worker: early stop",
-                    EarlyStop(if (Build.VERSION.SDK_INT >= 31) stopReason else null),
-                )
+                Logger.w("Run Worker: early stop", EarlyStop(stopReasonOrNull()))
             } else {
                 Logger.i("Run Worker: cancelled")
             }
@@ -98,6 +105,15 @@ class RunWorker(
             Logger.i("Run Worker: finished")
         }
         return Result.success()
+    }
+
+    private fun onStoppedBySystem() {
+        // Don't wait for the engine's next event, or the service may not stop in time
+        backgroundWorkLimit.markReachedIfNeeded(
+            workerName = "Run Worker",
+            stopReason = stopReasonOrNull(),
+            interrupt = { cancelCurrentTest() },
+        )
     }
 
     private suspend fun work() {
@@ -197,7 +213,7 @@ class RunWorker(
     private suspend fun buildNotification(state: RunBackgroundState.RunningTests) =
         buildNotification {
             setContentText(state.testType?.displayNameSuspended())
-                .setColor(state.descriptor?.color?.toArgb() ?: primaryColor.toArgb())
+                .setColor(state.descriptor?.color?.toArgb() ?: primaryLight.toArgb())
                 .setProgress(1000, (state.progress * 1000).roundToInt(), false)
                 .addAction(buildNotificationStopAction())
         }
@@ -222,7 +238,7 @@ class RunWorker(
                 .setVibrate(null)
                 .setOnlyAlertOnce(true)
                 .setLights(0, 0, 0)
-                .setColor(primaryColor.toArgb())
+                .setColor(primaryLight.toArgb())
                 .setContentIntent(openAppIntent),
         ).build()
 

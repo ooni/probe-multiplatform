@@ -3,6 +3,10 @@ package org.ooni.engine
 import okio.Closeable
 
 interface OonimkallBridge {
+    fun engineName(): String
+
+    fun engineVersion(): String
+
     @Throws(Exception::class)
     fun startTask(settingsSerialized: String): Task
 
@@ -53,12 +57,6 @@ interface OonimkallBridge {
         val updatedMeasurement: String?,
         val updatedReportId: String,
         val measurementUid: String?,
-    )
-
-    data class UrlInfo(
-        val url: String,
-        val categoryCode: String?,
-        val countryCode: String?,
     )
 
     data class HTTPRequest(

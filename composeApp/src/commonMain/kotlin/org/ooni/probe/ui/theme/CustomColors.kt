@@ -12,12 +12,12 @@ import org.ooni.probe.ui.onQuizTrueColor
 import org.ooni.probe.ui.onboarding1Color
 import org.ooni.probe.ui.onboarding2Color
 import org.ooni.probe.ui.onboarding3Color
+import org.ooni.probe.ui.primaryLight
 import org.ooni.probe.ui.quizColor
 import org.ooni.probe.ui.quizFalseAnimationColor
 import org.ooni.probe.ui.quizFalseColor
 import org.ooni.probe.ui.quizTrueAnimationColor
 import org.ooni.probe.ui.quizTrueColor
-import org.ooni.probe.ui.primaryColor
 
 // App specific colors outside the Material Theme Colors
 
@@ -25,7 +25,7 @@ val successColorLight = Color(0xFF40c057)
 val onSuccessColorLight = Color.White
 val successColorDark = Color(0xFF2b8a3e)
 val onSuccessColorDark = Color.White
-val fallbackDescriptorColor = primaryColor
+val fallbackDescriptorColor = primaryLight
 val onDescriptorColor = Color.White
 
 val quizWarningColor = Color(0xFF495057)
