@@ -490,8 +490,8 @@
     <string name="Common_Search">Search</string>
     <string name="Common_Today">Today</string>
     <string name="Common_Yesterday">Yesterday</string>
-    <string name="Common_Week">Week</string>
-    <string name="Common_Month">Month</string>
+    <string name="Common_Week">This week</string>
+    <string name="Common_Month">This month</string>
     <string name="Common_Total">Total</string>
     <string name="Common_Ago">%1$s ago</string>
     <plurals name="Common_Seconds">

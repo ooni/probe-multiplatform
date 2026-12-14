@@ -22,7 +22,6 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -39,7 +38,6 @@ import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.tooling.preview.Preview
-import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import ooniprobe.composeapp.generated.resources.Common_Dismiss
@@ -322,18 +320,13 @@ private fun ArticlesSection(
 ) {
     if (!OrganizationConfig.hasOoniNews || articles.isEmpty()) return
 
-    HorizontalDivider(
-        thickness = Dp.Hairline,
-        modifier = Modifier.padding(vertical = 16.dp),
-    )
-
     Text(
         stringResource(Res.string.Dashboard_Articles_Title),
         style = MaterialTheme.typography.dashboardSectionTitle,
         modifier = Modifier
             .fillMaxWidth()
             .padding(horizontal = 16.dp)
-            .padding(bottom = 16.dp),
+            .padding(top = 16.dp, bottom = 12.dp),
     )
 
     Column(

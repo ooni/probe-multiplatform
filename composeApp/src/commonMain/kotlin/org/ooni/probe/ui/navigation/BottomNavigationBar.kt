@@ -8,6 +8,7 @@ import androidx.compose.material3.Badge
 import androidx.compose.material3.BadgedBox
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.Text
@@ -16,10 +17,12 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.navigation.NavController
 import androidx.navigation.NavDestination.Companion.hasRoute
 import androidx.navigation.compose.currentBackStackEntryAsState
+import androidx.navigation.compose.rememberNavController
 import ooniprobe.composeapp.generated.resources.Dashboard_Tab_Label
 import ooniprobe.composeapp.generated.resources.Res
 import ooniprobe.composeapp.generated.resources.Settings_Title
@@ -34,6 +37,7 @@ import org.jetbrains.compose.resources.stringResource
 import org.ooni.probe.MAIN_NAVIGATION_SCREENS
 import org.ooni.probe.ui.shared.applyIf
 import org.ooni.probe.ui.shared.isHeightCompact
+import org.ooni.probe.ui.theme.AppTheme
 
 @Composable
 fun BottomNavigationBar(
@@ -46,6 +50,7 @@ fun BottomNavigationBar(
         Modifier.applyIf(isHeightCompact()) { defaultMinSize(minHeight = 64.dp) }
 
     NavigationBar(
+        containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
         modifier = customMinHeightModifier,
     ) {
         MAIN_NAVIGATION_SCREENS.forEach { screen ->
@@ -123,3 +128,29 @@ private val Screen.iconRes
             Screen.Settings -> Res.drawable.ic_settings
             else -> throw IllegalArgumentException("Only main screens allowed in bottom navigation")
         }
+
+@Preview
+@Composable
+fun BottomNavigationBarPreview() {
+    AppTheme {
+        BottomNavigationBar(
+            state = BottomBarViewModel.State(),
+            navController = rememberNavController(),
+        )
+    }
+}
+
+@Preview
+@Composable
+fun BottomNavigationBarWithBadgesPreview() {
+    AppTheme {
+        BottomNavigationBar(
+            state = BottomBarViewModel.State(
+                showNotViewedBadge = true,
+                areTestsRunning = true,
+                isDescriptorsReviewNecessary = true,
+            ),
+            navController = rememberNavController(),
+        )
+    }
+}
