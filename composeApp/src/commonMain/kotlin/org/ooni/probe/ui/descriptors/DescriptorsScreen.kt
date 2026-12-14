@@ -2,18 +2,23 @@ package org.ooni.probe.ui.descriptors
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.defaultMinSize
+import androidx.compose.foundation.layout.displayCutout
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBars
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
@@ -61,9 +66,10 @@ import org.ooni.probe.data.models.Descriptor
 import org.ooni.probe.data.models.DescriptorItem
 import org.ooni.probe.data.models.DescriptorType
 import org.ooni.probe.data.models.DescriptorUpdateOperationState
-import org.ooni.probe.ui.descriptors.DescriptorsViewModel.DescriptorSection
+import org.ooni.probe.ui.descriptors.DescriptorsViewModel.ListItem
 import org.ooni.probe.ui.descriptors.DescriptorsViewModel.Event
 import org.ooni.probe.ui.shared.ColorDefaults
+import org.ooni.probe.ui.shared.ListDefaults
 import org.ooni.probe.ui.shared.NavigationBackButton
 import org.ooni.probe.ui.shared.TopBar
 import org.ooni.probe.ui.shared.UpdateProgressStatus
@@ -92,6 +98,7 @@ fun DescriptorsScreen(
                     filterText = state.filterText,
                     onEvent = onEvent,
                 )
+
                 else -> RegularTopAppBar(
                     canPullToRefresh = state.canPullToRefresh,
                     isRefreshing = state.isRefreshing,
@@ -99,32 +106,37 @@ fun DescriptorsScreen(
                 )
             }
 
-            Box {
+            Box(
+                modifier = Modifier
+                    .windowInsetsPadding(WindowInsets.displayCutout.only(WindowInsetsSides.Horizontal)),
+            ) {
                 val lazyListState = rememberLazyListState()
                 LazyColumn(
                     modifier = Modifier.testTag("Descriptors-List"),
-                    contentPadding = PaddingValues(top = 8.dp, bottom = 16.dp),
+                    contentPadding = PaddingValues(vertical = 16.dp),
+                    verticalArrangement = Arrangement.spacedBy(ListDefaults.ItemGap),
                     state = lazyListState,
                 ) {
-                    state.sections.forEach { (type, descriptors, isCollapsed) ->
-                        val isCollapsed = state.areDescriptorsCollapsable && isCollapsed
-                        if (state.areDescriptorsTitlesVisible) {
-                            item(type) {
-                                TestDescriptorSectionTitle(
-                                    type = type,
-                                    isCollapsed = isCollapsed,
-                                    onToggleSection = { onEvent(Event.ToggleSection(type)) },
-                                )
-                            }
-                        }
-                        if (isCollapsed) return@forEach
-                        items(descriptors, key = { it.descriptor.id.value }) { descriptor ->
-                            if (!descriptor.matches(state.filterText)) return@items
-                            TestDescriptorItem(
-                                item = descriptor,
-                                onClick = { onEvent(Event.DescriptorClicked(descriptor)) },
+                    items(
+                        items = state.items,
+                        key = { it.key },
+                        contentType = { it::class },
+                    ) { item ->
+                        when (item) {
+                            is ListItem.SectionTitle -> TestDescriptorSectionTitle(
+                                type = item.type,
+                                isCollapsed = item.isCollapsed,
+                                onToggleSection = { onEvent(Event.ToggleSection(item.type)) },
+                            )
+
+                            is ListItem.Descriptor -> TestDescriptorItem(
+                                item = item.item,
+                                isFirst = item.isFirst,
+                                isLast = item.isLast,
+                                modifier = Modifier.padding(horizontal = 16.dp),
+                                onClick = { onEvent(Event.DescriptorClicked(item.item)) },
                                 onUpdateClick = {
-                                    onEvent(Event.UpdateDescriptorClicked(descriptor))
+                                    onEvent(Event.UpdateDescriptorClicked(item.item))
                                 },
                             )
                         }
@@ -261,11 +273,12 @@ private fun TestDescriptorSectionTitle(
         verticalAlignment = Alignment.CenterVertically,
         modifier = Modifier
             .fillMaxWidth()
-            .padding(top = 8.dp)
+            .padding(top = 4.dp)
             .clickable { onToggleSection() }
             .padding(horizontal = 16.dp)
             .defaultMinSize(minHeight = 40.dp)
-            .padding(vertical = 1.dp),
+            .padding(vertical = 1.dp)
+            .padding(bottom = 4.dp),
     ) {
         TestDescriptorTypeTitle(type)
         Icon(
@@ -288,47 +301,65 @@ private fun TestDescriptorSectionTitle(
     }
 }
 
-@Composable
-private fun DescriptorItem.matches(filter: String?) =
-    filter == null ||
-        title().contains(filter.trim(), ignoreCase = true) ||
-        shortDescription()?.contains(filter.trim(), ignoreCase = true) == true
-
 @Preview
 @Composable
 fun DashboardScreenPreview() {
     AppTheme {
         DescriptorsScreen(
             state = DescriptorsViewModel.State(
-                sections = listOf(
-                    DescriptorSection(
-                        type = DescriptorType.Installed,
-                        descriptors = listOf(
-                            DescriptorItem(
-                                descriptor = Descriptor(
-                                    id = Descriptor.Id(value = "1001"),
-                                    name = "Custom Test",
-                                ),
+                items = DescriptorsViewModel.buildListItems(
+                    descriptors = listOf(
+                        DescriptorItem(
+                            descriptor = Descriptor(
+                                id = Descriptor.Id(value = "1001"),
+                                name = "Custom Test",
+                            ),
+                        ),
+                        DescriptorItem(
+                            descriptor = Descriptor(
+                                id = Descriptor.Id(value = "00104"),
+                                name = "Websites",
+                            ),
+                        ),
+                        DescriptorItem(
+                            descriptor = Descriptor(
+                                id = Descriptor.Id(value = "00105"),
+                                name = "Instant Messaging",
                             ),
                         ),
                     ),
-                    DescriptorSection(
-                        type = DescriptorType.Default,
-                        descriptors = listOf(
-                            DescriptorItem(
-                                descriptor = Descriptor(
-                                    id = Descriptor.Id(value = "1"),
-                                    name = "Websites",
-                                ),
+                    collapsedSections = emptySet(),
+                    filterText = null,
+                ),
+            ),
+            onEvent = {},
+        )
+    }
+}
+
+@Preview
+@Composable
+fun DashboardScreenWithoutSectionsPreview() {
+    AppTheme {
+        DescriptorsScreen(
+            state = DescriptorsViewModel.State(
+                items = DescriptorsViewModel.buildListItems(
+                    descriptors = listOf(
+                        DescriptorItem(
+                            descriptor = Descriptor(
+                                id = Descriptor.Id(value = "00104"),
+                                name = "Websites",
                             ),
-                            DescriptorItem(
-                                descriptor = Descriptor(
-                                    id = Descriptor.Id(value = "2"),
-                                    name = "Instant Messaging",
-                                ),
+                        ),
+                        DescriptorItem(
+                            descriptor = Descriptor(
+                                id = Descriptor.Id(value = "00105"),
+                                name = "Instant Messaging",
                             ),
                         ),
                     ),
+                    collapsedSections = emptySet(),
+                    filterText = null,
                 ),
             ),
             onEvent = {},

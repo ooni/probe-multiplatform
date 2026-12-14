@@ -1,6 +1,7 @@
 package org.ooni.probe.ui.dashboard
 
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.FlowRow
@@ -11,6 +12,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -20,9 +22,10 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import ooniprobe.composeapp.generated.resources.Common_Month
 import ooniprobe.composeapp.generated.resources.Common_Today
 import ooniprobe.composeapp.generated.resources.Common_Total
@@ -52,8 +55,8 @@ fun ColumnScope.StatsSection(stats: MeasurementStats?) {
         verticalAlignment = Alignment.CenterVertically,
         modifier = Modifier
             .fillMaxWidth()
-            .padding(top = 16.dp)
-            .padding(horizontal = 16.dp),
+            .padding(horizontal = 16.dp)
+            .padding(top = 16.dp, bottom = 12.dp),
     ) {
         Text(
             stringResource(Res.string.Dashboard_Stats_Title),
@@ -70,52 +73,64 @@ fun ColumnScope.StatsSection(stats: MeasurementStats?) {
     fun StatsEntry(
         key: String,
         value: Number?,
+        valueColor: Color = Color.Unspecified,
         modifier: Modifier = Modifier,
     ) {
-        Row(
-            verticalAlignment = Alignment.Bottom,
-            modifier = modifier.padding(horizontal = 8.dp, vertical = 4.dp),
-        ) {
+        Column(modifier = modifier) {
             Text(
                 value?.largeNumberShort().orEmpty(),
-                style = MaterialTheme.typography.bodyLarge.copy(fontSize = 24.sp),
+                style = MaterialTheme.typography.headlineLarge.copy(
+                    fontWeight = FontWeight.Bold,
+                ),
+                color = valueColor,
             )
             Text(
-                key.uppercase(),
-                style = MaterialTheme.typography.labelLarge,
-                modifier = Modifier.padding(start = 4.dp, bottom = 2.dp),
+                key,
+                style = MaterialTheme.typography.labelMedium,
             )
         }
     }
 
-    FlowRow(
-        modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp),
+    Surface(
+        color = MaterialTheme.colorScheme.surfaceContainer,
+        shape = MaterialTheme.shapes.medium,
+        modifier = Modifier.padding(horizontal = 16.dp),
     ) {
-        if (stats?.measurementsTotal == 0L) {
-            Text(stringResource(Res.string.Dashboard_Stats_Empty))
-        } else {
-            StatsEntry(stringResource(Res.string.Common_Today), stats?.measurementsToday)
-            StatsEntry(stringResource(Res.string.Common_Week), stats?.measurementsWeek)
-            StatsEntry(stringResource(Res.string.Common_Month), stats?.measurementsMonth)
-            StatsEntry(stringResource(Res.string.Common_Total), stats?.measurementsTotal)
-            StatsEntry(
-                pluralStringResource(
-                    Res.plurals.Dashboard_Stats_Networks,
-                    stats?.networks?.toInt() ?: 0,
-                ),
-                stats?.networks,
-            )
+        FlowRow(
+            horizontalArrangement = Arrangement.spacedBy(24.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+            modifier = Modifier.fillMaxWidth().padding(all = 16.dp),
+        ) {
+            if (stats?.measurementsTotal == 0L) {
+                Text(stringResource(Res.string.Dashboard_Stats_Empty))
+            } else {
+                StatsEntry(stringResource(Res.string.Common_Today), stats?.measurementsToday)
+                StatsEntry(stringResource(Res.string.Common_Week), stats?.measurementsWeek)
+                StatsEntry(stringResource(Res.string.Common_Month), stats?.measurementsMonth)
+                StatsEntry(
+                    stringResource(Res.string.Common_Total),
+                    stats?.measurementsTotal,
+                    MaterialTheme.colorScheme.primary,
+                )
+                StatsEntry(
+                    pluralStringResource(
+                        Res.plurals.Dashboard_Stats_Networks,
+                        stats?.networks?.toInt() ?: 0,
+                    ),
+                    stats?.networks,
+                )
 
-            StatsEntry(
-                pluralStringResource(
-                    Res.plurals.Dashboard_Stats_Countries,
+                StatsEntry(
+                    pluralStringResource(
+                        Res.plurals.Dashboard_Stats_Countries,
+                        countriesCount,
+                    ),
                     countriesCount,
-                ),
-                countriesCount,
-                modifier = Modifier.applyIf(countriesCount > 0) {
-                    clickable { showCountriesDialog = true }
-                },
-            )
+                    modifier = Modifier.applyIf(countriesCount > 0) {
+                        clickable { showCountriesDialog = true }
+                    },
+                )
+            }
         }
     }
 
@@ -157,6 +172,25 @@ fun StatsSectionPreview() {
                     measurementsTotal = 1234567,
                     networks = 3,
                     countries = listOf("Portugal", "Italy"),
+                ),
+            )
+        }
+    }
+}
+
+@Preview
+@Composable
+fun StatsSectionEmptyPreview() {
+    AppTheme {
+        Column {
+            StatsSection(
+                stats = MeasurementStats(
+                    measurementsToday = 0,
+                    measurementsWeek = 0,
+                    measurementsMonth = 0,
+                    measurementsTotal = 0,
+                    networks = 0,
+                    countries = emptyList(),
                 ),
             )
         }

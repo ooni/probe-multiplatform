@@ -4,8 +4,12 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.asPaddingValues
+import androidx.compose.foundation.layout.displayCutout
 import androidx.compose.foundation.layout.navigationBars
+import androidx.compose.foundation.layout.only
+import androidx.compose.foundation.layout.union
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
@@ -74,7 +78,11 @@ fun WebCategoriesScreen(
         Box {
             val lazyListState = rememberLazyListState()
             LazyColumn(
-                contentPadding = WindowInsets.navigationBars.asPaddingValues(),
+                contentPadding =
+                    WindowInsets.displayCutout
+                        .only(WindowInsetsSides.Horizontal)
+                        .union(WindowInsets.navigationBars)
+                        .asPaddingValues(),
                 state = lazyListState,
             ) {
                 items(state.items, key = { it.item.settingsKey!! }) { item ->
@@ -86,7 +94,12 @@ fun WebCategoriesScreen(
                         enabled = true,
                         supportingContent = { Text(stringResource(item.item.description)) },
                         onCheckedChange = { _, value ->
-                            onEvent(WebCategoriesViewModel.Event.PreferenceChanged(item.item, value))
+                            onEvent(
+                                WebCategoriesViewModel.Event.PreferenceChanged(
+                                    item.item,
+                                    value,
+                                ),
+                            )
                         },
                     )
                 }

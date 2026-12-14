@@ -1,6 +1,6 @@
 package org.ooni.probe.ui.theme
 
-import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.MaterialExpressiveTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import io.github.kdroidfilter.platformtools.darkmodedetector.isSystemInDarkMode
@@ -16,10 +16,16 @@ fun AppTheme(
     val darkTheme = useDarkTheme ?: isSystemInDarkMode()
 
     CompositionLocalProvider(
-        LocalCustomColors provides if (darkTheme) customColorsDark else customColorsLight,
+        LocalCustomColors provides when {
+            darkTheme -> customColorsDark
+            else -> customColorsLight
+        },
     ) {
-        MaterialTheme(
-            colorScheme = if (darkTheme) darkScheme else lightScheme,
+        MaterialExpressiveTheme(
+            colorScheme = when {
+                darkTheme -> darkScheme
+                else -> lightScheme
+            },
             typography = AppTypography(),
             content = content,
         )

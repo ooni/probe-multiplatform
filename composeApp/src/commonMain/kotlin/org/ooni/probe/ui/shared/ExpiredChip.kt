@@ -1,6 +1,7 @@
 package org.ooni.probe.ui.shared
 
 import androidx.compose.material3.LocalContentColor
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SuggestionChip
 import androidx.compose.material3.SuggestionChipDefaults
 import androidx.compose.material3.Text
@@ -16,7 +17,12 @@ fun ExpiredChip(modifier: Modifier = Modifier) {
     SuggestionChip(
         onClick = {},
         enabled = false,
-        label = { Text(stringResource(Res.string.Dashboard_RunV2_ExpiredTag)) },
+        label = {
+            Text(
+                text = stringResource(Res.string.Dashboard_RunV2_ExpiredTag),
+                style = MaterialTheme.typography.labelMedium,
+            )
+        },
         colors = SuggestionChipDefaults.suggestionChipColors(
             disabledLabelColor = contentColor,
         ),
