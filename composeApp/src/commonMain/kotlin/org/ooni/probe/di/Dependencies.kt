@@ -512,7 +512,7 @@ class Dependencies(
         MigrateCredential(
             userAuthMigrateCredential = passportBridge::userAuthMigrateCredential,
             passportGetProbeId = passportBridge::getProbeId,
-            getManifest = getManifest::invoke,
+            retrieveManifest = retrieveManifest::invoke,
             getCredential = getCredential::invoke,
             setCredential = setCredential::invoke,
             clearCredential = clearCredential::invoke,

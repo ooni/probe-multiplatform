@@ -1,8 +1,6 @@
 package org.ooni.probe.domain.credentials
 
 import co.touchlab.kermit.Logger
-import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.withContext
 import org.ooni.engine.models.Failure
 import org.ooni.engine.models.Result
@@ -30,7 +28,7 @@ class MigrateCredential(
         publicParams: String,
     ) -> Result<String, PassportException>,
     private val passportGetProbeId: PassportGetProbeId,
-    private val getManifest: () -> Flow<Manifest?>,
+    private val retrieveManifest: suspend () -> Manifest?,
     private val getCredential: suspend () -> Credential?,
     private val setCredential: suspend (Credential) -> Boolean,
     private val clearCredential: suspend () -> Unit,
@@ -51,9 +49,9 @@ class MigrateCredential(
             }
         }
 
-        val manifest = getManifest().first()
+        val manifest = retrieveManifest()
         if (manifest == null) {
-            Logger.i("Credential is not in the current format, but no manifest is cached yet; postponing migration")
+            Logger.i("Credential is not in the current format, but manifest could not be retrieved; postponing migration")
             return credential
         }
 
@@ -74,7 +72,7 @@ class MigrateCredential(
         Logger.i("Migrating credential to passport protocol $libraryProtocol (server: ${serverProtocol ?: "unknown"})")
         return when (val result = userAuthMigrateCredential(credential.credential, manifest.manifest.publicParameters)) {
             is Success -> confirmAndStore(credential, result.value)
-            is Failure -> handleFailure(credential, result.reason)
+            is Failure -> handleFailure(result.reason)
         }
     }
 
@@ -83,13 +81,14 @@ class MigrateCredential(
         migratedValue: String,
     ): Credential? {
         if (migratedValue == original.credential) {
-            // Unexpected: the input was not current. Leave storage alone.
-            Logger.w("Migration returned the credential unchanged; keeping it")
-            return original
+            Logger.w("Migration returned the credential unchanged; clearing credential")
+            clearCredential()
+            return null
         }
         if (checkFormat(migratedValue) != Format.Current) {
-            Logger.e("Migrated credential does not decode in the current format; keeping the original")
-            return original
+            Logger.e("Migrated credential does not decode in the current format; clearing credential")
+            clearCredential()
+            return null
         }
 
         val migrated = original.copy(credential = migratedValue)
@@ -106,32 +105,14 @@ class MigrateCredential(
         return migrated
     }
 
-    private suspend fun handleFailure(
-        credential: Credential,
-        reason: PassportException,
-    ): Credential? =
-        when (reason) {
-            // Bad public parameters: refetch the manifest, keep the credential.
-            is PassportException.BinaryDecodeError -> {
-                Logger.e("Credential migration failed decoding manifest public parameters; clearing manifest", reason)
-                clearManifest()
-                credential
-            }
-
-            // Unusable credential: clear it so a new one is registered.
-            is PassportException.InvalidCredential,
-            is PassportException.Base64DecodeError,
-            -> {
-                Logger.e("Stored credential cannot be migrated; clearing it", reason)
-                clearCredential()
-                null
-            }
-
-            else -> {
-                Logger.e("Credential migration failed; keeping credential and retrying next time", reason)
-                credential
-            }
+    private suspend fun handleFailure(reason: PassportException): Credential? {
+        Logger.e("Credential migration failed; clearing credential to register a new one", reason)
+        clearCredential()
+        if (reason is PassportException.BinaryDecodeError) {
+            clearManifest()
         }
+        return null
+    }
 
     /** `get_probe_id` decodes only the current format; the network values are unused. */
     private fun checkFormat(credentialValue: String): Format =
