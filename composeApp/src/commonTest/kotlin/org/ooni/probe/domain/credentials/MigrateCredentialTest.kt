@@ -1,6 +1,5 @@
 package org.ooni.probe.domain.credentials
 
-import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.test.runTest
 import org.ooni.engine.models.Failure
 import org.ooni.engine.models.Result
@@ -106,6 +105,7 @@ class MigrateCredentialTest {
             val subject = buildSubject(
                 backgroundContext = coroutineContext,
                 manifest = null,
+                retrieveManifest = { null },
                 userAuthMigrateCredential = { _, _ ->
                     bridgeCalled = true
                     Success("unexpected")
@@ -114,6 +114,31 @@ class MigrateCredentialTest {
 
             assertEquals(legacyCredential, subject(legacyCredential))
             assertFalse(bridgeCalled)
+        }
+
+    @Test
+    fun retrievesManifestWhenMigratingCredential() =
+        runTest {
+            var retrieveManifestCalled = false
+            val freshManifest = ManifestFactory.build()
+
+            val subject = buildSubject(
+                backgroundContext = coroutineContext,
+                manifest = null,
+                retrieveManifest = {
+                    retrieveManifestCalled = true
+                    freshManifest
+                },
+                userAuthMigrateCredential = { _, publicParams ->
+                    assertEquals(freshManifest.manifest.publicParameters, publicParams)
+                    Success("current_migrated")
+                },
+            )
+
+            val result = subject(legacyCredential)
+
+            assertTrue(retrieveManifestCalled)
+            assertEquals("current_migrated", result?.credential)
         }
 
     @Test
@@ -167,38 +192,44 @@ class MigrateCredentialTest {
         }
 
     @Test
-    fun migratedValueNotInCurrentFormatIsNotStored() =
+    fun migratedValueNotInCurrentFormatClearsCredential() =
         runTest {
+            var clearCredentialCalled = false
             var stored = false
 
             val subject = buildSubject(
                 backgroundContext = coroutineContext,
                 userAuthMigrateCredential = { _, _ -> Success("still_legacy") },
+                clearCredential = { clearCredentialCalled = true },
                 setCredential = {
                     stored = true
                     true
                 },
             )
 
-            assertEquals(legacyCredential, subject(legacyCredential))
+            assertNull(subject(legacyCredential))
+            assertTrue(clearCredentialCalled)
             assertFalse(stored)
         }
 
     @Test
-    fun unchangedMigrationResultIsNotStored() =
+    fun unchangedMigrationResultClearsCredential() =
         runTest {
+            var clearCredentialCalled = false
             var stored = false
 
             val subject = buildSubject(
                 backgroundContext = coroutineContext,
                 userAuthMigrateCredential = { credential, _ -> Success(credential) },
+                clearCredential = { clearCredentialCalled = true },
                 setCredential = {
                     stored = true
                     true
                 },
             )
 
-            assertEquals(legacyCredential, subject(legacyCredential))
+            assertNull(subject(legacyCredential))
+            assertTrue(clearCredentialCalled)
             assertFalse(stored)
         }
 
@@ -245,7 +276,7 @@ class MigrateCredentialTest {
         }
 
     @Test
-    fun undecodablePublicParamsClearsManifestOnly() =
+    fun undecodablePublicParamsClearsManifestAndCredential() =
         runTest {
             var clearCredentialCalled = false
             var clearManifestCalled = false
@@ -257,13 +288,13 @@ class MigrateCredentialTest {
                 clearManifest = { clearManifestCalled = true },
             )
 
-            assertEquals(legacyCredential, subject(legacyCredential))
-            assertFalse(clearCredentialCalled)
+            assertNull(subject(legacyCredential))
+            assertTrue(clearCredentialCalled)
             assertTrue(clearManifestCalled)
         }
 
     @Test
-    fun otherFailureKeepsEverything() =
+    fun otherFailureClearsCredentialToRegisterNewOne() =
         runTest {
             var cleared = false
 
@@ -271,11 +302,10 @@ class MigrateCredentialTest {
                 backgroundContext = coroutineContext,
                 userAuthMigrateCredential = { _, _ -> Failure(PassportException.Other("boom")) },
                 clearCredential = { cleared = true },
-                clearManifest = { cleared = true },
             )
 
-            assertEquals(legacyCredential, subject(legacyCredential))
-            assertFalse(cleared)
+            assertNull(subject(legacyCredential))
+            assertTrue(cleared)
         }
 
     @Test
@@ -321,6 +351,7 @@ class MigrateCredentialTest {
         backgroundContext: CoroutineContext,
         userAuthMigrateCredential: suspend (String, String) -> Result<String, PassportException>,
         manifest: Manifest? = ManifestFactory.build(),
+        retrieveManifest: suspend () -> Manifest? = { manifest },
         libraryProtocol: String = "0.2.0",
         getProbeId: (String) -> Result<String, PassportException> = currentFormatProbe,
         getCredential: suspend () -> Credential? = { Credential(credential = "current_migrated", emissionDay = 10u) },
@@ -330,7 +361,7 @@ class MigrateCredentialTest {
     ) = MigrateCredential(
         userAuthMigrateCredential = userAuthMigrateCredential,
         passportGetProbeId = { credential, _, _ -> getProbeId(credential) },
-        getManifest = { flowOf(manifest) },
+        retrieveManifest = retrieveManifest,
         getCredential = getCredential,
         setCredential = setCredential,
         clearCredential = clearCredential,
