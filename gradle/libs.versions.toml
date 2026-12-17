@@ -8,8 +8,8 @@ android-minSdk = "24"
 android-targetSdk = "37"
 
 # App version, single source of truth shared by androidApp (android) and composeApp (desktop)
-app-versionName = "6.3.1"
-app-versionCode = "390" # Always increment by 10. See fdroid ABI offsets in androidApp
+app-versionName = "6.3.2"
+app-versionCode = "400" # Always increment by 10. See fdroid ABI offsets in androidApp
 
 compose-plugin = "1.13.0"
 kotlin = "2.5.0" # Needs an AGP whose bundled R8 reads 2.5 metadata (AGP 9.3 / R8 9.3.16 cannot). See https://developer.android.com/studio/build/kotlin-d8-r8-versions
