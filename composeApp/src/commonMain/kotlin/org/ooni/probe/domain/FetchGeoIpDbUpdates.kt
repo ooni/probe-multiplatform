@@ -8,8 +8,10 @@ import kotlinx.serialization.Serializable
 import kotlinx.serialization.SerializationException
 import kotlinx.serialization.json.Json
 import okio.FileSystem
+import okio.GzipSource
 import okio.Path
 import okio.Path.Companion.toPath
+import okio.use
 import org.ooni.engine.Engine.MkException
 import org.ooni.engine.models.Failure
 import org.ooni.engine.models.Result
@@ -19,6 +21,8 @@ import org.ooni.passport.models.PassportHttpResponse
 import org.ooni.probe.data.models.GetBytesException
 import org.ooni.probe.data.models.SettingsKey
 import org.ooni.probe.data.repositories.PreferenceRepository
+import org.ooni.probe.shared.monitoring.Instrumentation
+import org.ooni.probe.shared.monitoring.reportTransaction
 import kotlin.coroutines.CoroutineContext
 import kotlin.time.Clock
 import kotlin.time.Duration.Companion.days
@@ -69,8 +73,19 @@ class FetchGeoIpDbUpdates(
                         }
                         cacheDirPath.resolve("$latestVersion.mmdb").toString()
                     }
-                    downloadFile(url, target)
+                    downloadFile(url, "$target.gz")
                         .flatMap { downloadedPath ->
+                            try {
+                                withContext(backgroundContext) {
+                                    GzipSource(fileSystem.source(downloadedPath)).use { source ->
+                                        fileSystem.write(target.toPath()) { writeAll(source) }
+                                    }
+                                }
+                            } catch (e: Exception) {
+                                return@flatMap Failure(GetBytesException(e))
+                            } finally {
+                                fileSystem.delete(downloadedPath, mustExist = false)
+                            }
                             withContext(backgroundContext) {
                                 // Cleanup other mmdb files other than the latest
                                 cleanupOldMmdbFiles(latestVersion)
@@ -83,7 +98,11 @@ class FetchGeoIpDbUpdates(
                                 SettingsKey.MMDB_LAST_CHECK,
                                 Clock.System.now().toEpochMilliseconds(),
                             )
-                            Success(downloadedPath)
+                            Instrumentation.reportTransaction(
+                                operation = "FetchGeoIpDbUpdates.Downloaded",
+                                data = mapOf("version" to latestVersion),
+                            )
+                            Success(target.toPath())
                         }.mapError { downloadError ->
                             MkException(downloadError)
                         }
@@ -112,7 +131,7 @@ class FetchGeoIpDbUpdates(
         }
 
         return Pair(
-            latestTag >= currentTag,
+            currentTag >= latestTag,
             latestTag.toString(),
         )
     }
@@ -138,7 +157,7 @@ class FetchGeoIpDbUpdates(
     }
 
     private fun buildGeoIpDbUrl(version: String): String =
-        "https://github.com/${GEOIP_DB_REPO}/releases/download/$version/$version-ip2country_as.mmdb"
+        "https://github.com/${GEOIP_DB_REPO}/releases/download/$version/$version-ip2country_as.mmdb.gz"
 
     private fun normalize(tag: String): Int? = tag.removePrefix("v").trim().toIntOrNull()
 
