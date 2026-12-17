@@ -1,4 +1,3 @@
-* Measurement engine (`org.ooni:oonimkall*`) v3.31.1
-* Passport (`org.ooni:passport*`) 0.1.8
-* Add Serbian language support
-* Bug fixes and improvements
+* Measurement engine (`org.ooni:oonimkall*`) v3.32.0
+* Passport (`org.ooni:passport*`) 0.1.9
+* Bug fixes and performance improvements

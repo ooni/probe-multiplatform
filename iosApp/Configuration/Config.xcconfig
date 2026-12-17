@@ -5,7 +5,7 @@ NMS_BUNDLE_ID=com.dw.ooniprobe
 NMS_APP_NAME=News Media Scan
 NMS_TEAM_ID=D6848Q89CC
 APP_VERSION=6.3.2
-BUNDLE_VERSION=390
+BUNDLE_VERSION=400
 DEPLOYMENT_TARGET=15.0
 
 // Kotlin direct integration runs Gradle from Xcode script phases, which needs file access outside the sandbox.
