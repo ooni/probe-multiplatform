@@ -23,6 +23,9 @@ import org.ooni.probe.config.AndroidUpdateMonitoring
 import org.ooni.probe.config.OrganizationConfig
 import org.ooni.probe.config.UpdateMonitoring
 import org.ooni.probe.data.models.DeepLink
+import org.ooni.probe.data.models.PlatformAction
+import org.ooni.probe.data.models.PushAction
+import org.ooni.probe.push.PushNotificationPresenter
 import org.ooni.probe.ui.shared.showAppReview
 
 class MainActivity : ComponentActivity() {
@@ -33,6 +36,9 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         enableEdgeToEdge()
         super.onCreate(savedInstanceState)
+        // Handle the launch intent only once. When the activity is recreated, or reopened from
+        // Recents, Android delivers the original intent again, which would repeat its action.
+        val launchIntent = intent?.takeIf { savedInstanceState == null && !it.isLaunchedFromHistory() }
         setContent {
             val deepLink by deepLinkFlow.collectAsState(null)
             val languageTag = app.dependencies.localeController.currentLanguageTag()
@@ -59,8 +65,8 @@ class MainActivity : ComponentActivity() {
                     )
                 }
             }
-            LaunchedEffect(intent) {
-                intent?.let { manageIntent(it) }
+            LaunchedEffect(launchIntent) {
+                launchIntent?.let { manageIntent(it) }
             }
         }
     }
@@ -76,14 +82,30 @@ class MainActivity : ComponentActivity() {
 
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
+        setIntent(intent)
         manageIntent(intent)
     }
+
+    private fun Intent.isLaunchedFromHistory() = (flags and Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY) != 0
 
     private fun manageIntent(intent: Intent) {
         when (intent.action) {
             Intent.ACTION_VIEW -> manageOoniRun(intent)
             Intent.ACTION_SEND -> manageSend(intent)
+            PushNotificationPresenter.ACTION_OPEN_PUSH_MESSAGE -> managePushMessage(intent)
             else -> return
+        }
+    }
+
+    private fun managePushMessage(intent: Intent) {
+        val action = PushAction.fromValue(intent.getStringExtra(PushNotificationPresenter.EXTRA_ACTION))
+        val target = intent.getStringExtra(PushNotificationPresenter.EXTRA_TARGET)
+        // MainActivity is exported, so validate again instead of trusting the extras
+        if (target == null || !action.isValidTarget(target)) return
+        when (action) {
+            PushAction.None -> Unit
+            PushAction.OpenUrl -> app.dependencies.launchAction(PlatformAction.OpenUrl(target))
+            PushAction.AddDescriptor -> deepLinkFlow.tryEmit(DeepLink.AddDescriptor(target))
         }
     }
 

@@ -48,6 +48,11 @@ enum class SettingsKey(
     // Privacy
     UPLOAD_RESULTS("upload_results"),
     SEND_CRASH("send_crash"),
+    PUSH_NOTIFICATIONS_ENABLED("push_notifications_enabled"),
+
+    // Push notifications (internal state)
+    PUSH_SUBSCRIBED_TOPICS("push_subscribed_topics"),
+    PUSH_SEEN_MESSAGE_IDS("push_seen_message_ids"),
 
     // Proxy
     LEGACY_PROXY_HOSTNAME("proxy_hostname"),

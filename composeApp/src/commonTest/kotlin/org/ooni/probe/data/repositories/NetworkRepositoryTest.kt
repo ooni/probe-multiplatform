@@ -3,6 +3,7 @@ package org.ooni.probe.data.repositories
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
+import kotlinx.datetime.LocalDateTime
 import org.ooni.probe.data.models.NetworkModel
 import org.ooni.probe.di.Dependencies
 import org.ooni.testing.createTestDatabaseDriver
@@ -66,5 +67,32 @@ class NetworkRepositoryTest {
             subject.createIfNew(NetworkModelFactory.build(id = NetworkModel.Id(2L)))
 
             assertEquals(1, subject.deleteWithoutResult().await())
+        }
+
+    @Test
+    fun observeLatestUsed_returnsNetworkOfMostRecentResult() =
+        runTest {
+            val italy = subject.createIfNew(NetworkModelFactory.build(id = NetworkModel.Id(1L), countryCode = "IT"))
+            val brazil = subject.createIfNew(NetworkModelFactory.build(id = NetworkModel.Id(2L), countryCode = "BR"))
+
+            // Italy, then Brazil, then back to the existing Italy network (lower id)
+            listOf(italy to 1, brazil to 2, italy to 3).forEach { (networkId, hour) ->
+                resultRepository.createOrUpdate(
+                    ResultModelFactory.build(
+                        networkId = networkId,
+                        startTime = LocalDateTime(2026, 1, 1, hour, 0),
+                    ),
+                )
+            }
+
+            assertEquals("IT", subject.observeLatestUsed().first()?.countryCode)
+        }
+
+    @Test
+    fun observeLatestUsed_withoutResultsIsNull() =
+        runTest {
+            subject.createIfNew(NetworkModelFactory.build(id = NetworkModel.Id(1L), countryCode = "IT"))
+
+            assertEquals(null, subject.observeLatestUsed().first())
         }
 }

@@ -34,6 +34,7 @@ fun initialization(
     coroutineScope.launch {
         dependencies.fetchGeoIpDbUpdates()
     }
+    dependencies.observeAndConfigurePushNotifications()
     coroutineScope.launch {
         dependencies.finishInProgressData()
         dependencies.deleteOldResults()

@@ -42,6 +42,8 @@ import org.ooni.probe.config.ProxyConfig
 import org.ooni.probe.data.models.BatteryState
 import org.ooni.probe.data.models.PlatformAction
 import org.ooni.probe.di.Dependencies
+import org.ooni.probe.push.PushNotificationPresenter
+import org.ooni.probe.push.buildPushNotifications
 import org.ooni.probe.shared.LanguageSupport
 import org.ooni.probe.shared.Platform
 import org.ooni.probe.shared.PlatformInfo
@@ -84,6 +86,8 @@ internal fun buildDependencies(
         getCountryNameByCode = ::getCountryNameByCode,
         getLanguageNameByCode = ::getLanguageNameByCode,
         localeDirection = ::localeDirection,
+        pushNotifications = buildPushNotifications(app),
+        showPushMessage = PushNotificationPresenter(app)::show,
     )
 }
 
