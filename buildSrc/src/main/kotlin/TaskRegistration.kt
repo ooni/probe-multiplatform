@@ -1,6 +1,7 @@
 import ooni.appimage.PackageAppImageTask
 import ooni.desktop.configureDmgUdbzConversion
 import ooni.desktop.configureDmgVolumeIcon
+import ooni.desktop.configurePkgProductDef
 import ooni.desktop.excludeScreenshotTestsFromDesktopTest
 import ooni.desktop.registerDesktopCaptureMacAppStoreTask
 import ooni.desktop.registerDesktopCaptureMicrosoftStoreTask
@@ -103,6 +104,7 @@ fun Project.registerDesktopAppTasks(config: AppConfig) {
     registerVerifyStoreBundleTask()
     configureDmgVolumeIcon(rootProject.file("icons/app.icns").absolutePath)
     configureDmgUdbzConversion()
+    configurePkgProductDef(project.file("macos/appstore/pkg-resources"))
     configureDesktopAppTaskDependencies()
     configureDesktopAppJavaExecTasks()
 }
