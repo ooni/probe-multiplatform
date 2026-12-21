@@ -53,7 +53,7 @@ android-desugar-jdk = { module = "com.android.tools:desugar_jdk_libs", version =
 # UI
 android-activity = { module = "androidx.activity:activity-ktx", version = "1.13.0" }
 androidx-activity-compose = { module = "androidx.activity:activity-compose", version = "1.13.0" }
-android-fragment = { module = "androidx.fragment:fragment-ktx", version = "1.9.1" }
+android-fragment = { module = "androidx.fragment:fragment-ktx", version = "1.9.2" }
 android-work = { module = "androidx.work:work-runtime-ktx", version = "2.12.0" }
 # work-runtime pulls concurrent-futures-ktx 1.1.0; androidTest (androidx.test:core 1.7.0) needs 1.2.0.
 # AGP consistent resolution pins test to the app version, so raise the app side.
