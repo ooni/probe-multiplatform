@@ -122,6 +122,7 @@ compose.desktop {
             val appId = "org.ooni.probe-desktop"
 
             macOS {
+                // Keep in sync with desktopApp/macos/appstore/pkg-resources/product-def.plist (ITMS-90264).
                 minimumSystemVersion = "12.0.0"
                 bundleID = appId
                 val macDir = if (dist.requiresSandbox) "macos/appstore" else "macos/direct"
