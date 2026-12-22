@@ -45,7 +45,7 @@ sentryKmp = { id = "io.sentry.kotlin.multiplatform.gradle", version = "0.30.0" }
 # Kotlin
 kotlin-serialization-json = { module = "org.jetbrains.kotlinx:kotlinx-serialization-json", version = "1.13.0" }
 kotlin-serialization-xml = { module = "io.github.pdvrieze.xmlutil:serialization", version = "1.0.2.1" }
-kotlin-datetime = { module = "org.jetbrains.kotlinx:kotlinx-datetime", version = "0.8.0" }
+kotlin-datetime = { module = "org.jetbrains.kotlinx:kotlinx-datetime", version = "0.9.0" }
 
 # Java
 android-desugar-jdk = { module = "com.android.tools:desugar_jdk_libs", version = "2.1.5" }
