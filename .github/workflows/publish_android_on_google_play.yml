@@ -59,6 +59,11 @@ jobs:
           ANDROID_KEY_PASSWORD: ${{ secrets.OONI_ANDROID_KEYSTORE_PASSWORD }}
           ANDROID_KEY_ALIAS: ${{ secrets.OONI_ANDROID_KEY_ALIAS }}
           SENTRY_AUTH_TOKEN: ${{ secrets.SENTRY_AUTH_TOKEN }}
+          # Push notifications (OONI full flavor only). Missing values hide the feature.
+          FIREBASE_API_KEY: ${{ secrets.OONI_FIREBASE_API_KEY }}
+          FIREBASE_PROJECT_ID: ${{ secrets.OONI_FIREBASE_PROJECT_ID }}
+          FIREBASE_SENDER_ID: ${{ secrets.OONI_FIREBASE_SENDER_ID }}
+          FIREBASE_APP_ID: ${{ secrets.OONI_FIREBASE_APP_ID }}
         run: bundle exec fastlane android publish track:$TRACK organization:ooni json_key:key.json
 
   publishNewsMediaScan:
