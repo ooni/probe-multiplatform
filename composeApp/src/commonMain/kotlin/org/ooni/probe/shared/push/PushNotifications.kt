@@ -15,7 +15,8 @@ interface PushNotifications {
 
     /**
      * Enables or disables the provider for this installation. Disabling must also drop the
-     * device registration (token), so no further messages reach the device.
+     * device registration (token), so no further messages reach the device. If disabling fails,
+     * this throws and [isEnabled] must stay true, so it is retried on the next app start.
      */
     suspend fun setEnabled(enabled: Boolean)
 

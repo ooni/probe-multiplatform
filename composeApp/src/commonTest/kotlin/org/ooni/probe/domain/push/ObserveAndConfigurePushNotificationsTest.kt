@@ -120,6 +120,24 @@ class ObserveAndConfigurePushNotificationsTest {
         }
 
     @Test
+    fun failedDisableIsRetriedOnNextStart() =
+        runTest(dispatcher) {
+            // No stored topics, so only the provider state tells there is something to disable
+            push.enabled = true
+            push.failDisable = true
+            buildSubject().invoke()
+            advanceUntilIdle()
+
+            assertEquals(true, push.enabled)
+
+            push.failDisable = false
+            buildSubject().invoke()
+            advanceUntilIdle()
+
+            assertEquals(false, push.enabled)
+        }
+
+    @Test
     fun resyncSubscribesAgain() =
         runTest(dispatcher) {
             val subject = buildSubject()
@@ -163,6 +181,7 @@ class ObserveAndConfigurePushNotificationsTest {
         override val isSupported: Boolean = true,
     ) : PushNotifications {
         var enabled = false
+        var failDisable = false
         val topics = mutableSetOf<String>()
         val failingTopics = mutableSetOf<String>()
         val calls = mutableListOf<String>()
@@ -171,6 +190,7 @@ class ObserveAndConfigurePushNotificationsTest {
 
         override suspend fun setEnabled(enabled: Boolean) {
             calls += "setEnabled($enabled)"
+            if (!enabled && failDisable) error("Disabling failed")
             this.enabled = enabled
             if (!enabled) topics.clear()
         }

@@ -59,6 +59,8 @@ internal fun buildDependencies(
 ): Dependencies {
     val connectivityManager = app.getSystemService(ConnectivityManager::class.java)
     val appWorkerManager = appWorkerManager(app)
+    val pushNotifications = buildPushNotifications(app)
+    val pushNotificationPresenter = PushNotificationPresenter(app)
     return Dependencies(
         platformInfo = platformInfo(app),
         oonimkallBridge = AndroidOonimkallBridge(),
@@ -86,8 +88,8 @@ internal fun buildDependencies(
         getCountryNameByCode = ::getCountryNameByCode,
         getLanguageNameByCode = ::getLanguageNameByCode,
         localeDirection = ::localeDirection,
-        pushNotifications = buildPushNotifications(app),
-        showPushMessage = PushNotificationPresenter(app)::show,
+        pushNotifications = pushNotifications,
+        showPushMessage = pushNotificationPresenter::show,
     )
 }
 

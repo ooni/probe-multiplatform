@@ -206,7 +206,7 @@ class Dependencies(
     private val getLanguageNameByCode: (String) -> String = { it },
     private val supportedLanguageTags: List<String> = SharedBuildConfig.SUPPORTED_LANGUAGES,
     private val databaseContext: CoroutineContext = Dispatchers.IO,
-    val pushNotifications: PushNotifications = NoPushNotifications,
+    private val pushNotifications: PushNotifications = NoPushNotifications,
     private val showPushMessage: suspend (PushMessage) -> Unit = {},
 ) {
     private val resolverTypeMapper: ResolverTypeMapper by lazy { ResolverTypeMapper() }

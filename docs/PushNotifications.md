@@ -108,7 +108,8 @@ stateDiagram-v2
 | Country or app language changes        | Subscribes to the new topic and unsubscribes from the old one.                    |
 | A subscription fails (for example, offline) | Not stored, so it is retried on the next change or app start.               |
 | FCM issues a new token (`onNewToken`)   | Forgets the stored topics and subscribes again.                                   |
-| User turns the setting off              | Unsubscribes from all topics, disables auto-init and deletes the token.           |
+| User turns the setting off              | Unsubscribes from all topics, deletes the token and disables auto-init.           |
+| Deleting the token fails (for example, offline) | FCM stays enabled, so it is retried on the next app start. Messages received until then are dropped. |
 | User clears app storage                 | On next start, the app sees FCM is still enabled and disables it (deletes token). |
 
 The country comes from the last measured network (`network.country_code`), so a new install has
