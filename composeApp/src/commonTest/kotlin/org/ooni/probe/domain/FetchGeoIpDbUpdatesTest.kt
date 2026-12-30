@@ -4,6 +4,10 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
 import okio.FileSystem
+import okio.GzipSink
+import okio.Path.Companion.toPath
+import okio.buffer
+import okio.use
 import org.ooni.engine.models.Failure
 import org.ooni.engine.models.Result
 import org.ooni.engine.models.Success
@@ -18,6 +22,8 @@ import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
@@ -73,12 +79,7 @@ class FetchGeoIpDbUpdatesTest {
         runTest {
             var downloadsAttempted = 0
             val subject = subject(
-                // NOTE: a download is only attempted when the remote tag is *older* than the
-                // current one, because `isGeoIpDbLatest` returns `latestTag >= currentTag` and the
-                // caller treats that as "already up to date". That comparison looks inverted, but
-                // it is pre-existing behaviour and out of scope here; this test uses the route
-                // that actually reaches the download so the failure handling is covered.
-                passportGet = { Success(response("""{"tag_name":"20250101"}""")) },
+                passportGet = { Success(response("""{"tag_name":"20261201"}""")) },
                 downloadFile = { _, _ ->
                     downloadsAttempted++
                     Failure(GetBytesException(Exception("connection reset")))
@@ -89,6 +90,66 @@ class FetchGeoIpDbUpdatesTest {
 
             assertEquals(1, downloadsAttempted)
             assertTrue(result is Failure, "a failed download must not report success")
+            assertNoFreshnessStamped()
+        }
+
+    @Test
+    fun newerReleaseIsDownloadedAndDecompressed() =
+        runTest {
+            val subject = subject(
+                passportGet = { Success(response("""{"tag_name":"20261201"}""")) },
+                downloadFile = { url, target ->
+                    assertTrue(url.endsWith("/20261201/20261201-ip2country_as.mmdb.gz"))
+                    GzipSink(FileSystem.SYSTEM.sink(target.toPath())).buffer().use { it.writeUtf8("mmdb") }
+                    Success(target.toPath())
+                },
+            )
+
+            val path = assertNotNull((subject() as Success).value)
+
+            assertEquals("mmdb", FileSystem.SYSTEM.read(path) { readUtf8() })
+            assertEquals("20261201", preferences.getValueByKey(SettingsKey.MMDB_VERSION).first())
+        }
+
+    @Test
+    fun downloadsArchiveAndExtractsDatabaseToCacheDir() =
+        runTest {
+            var downloadTarget: okio.Path? = null
+            val subject = subject(
+                passportGet = { Success(response("""{"tag_name":"20261201"}""")) },
+                downloadFile = { _, target ->
+                    downloadTarget = target.toPath()
+                    GzipSink(FileSystem.SYSTEM.sink(target.toPath())).buffer().use { it.writeUtf8("mmdb") }
+                    Success(target.toPath())
+                },
+            )
+
+            val path = (subject() as Success).value
+
+            val archive = assertNotNull(downloadTarget)
+            assertEquals("20261201.mmdb.gz", archive.name)
+            assertEquals(archive.parent!! / "20261201.mmdb", path)
+            assertEquals("mmdb", FileSystem.SYSTEM.read(path!!) { readUtf8() })
+            assertFalse(FileSystem.SYSTEM.exists(archive), "archive must be removed")
+        }
+
+    @Test
+    fun corruptArchiveIsRemovedAndNothingIsStamped() =
+        runTest {
+            var downloadTarget: okio.Path? = null
+            val subject = subject(
+                passportGet = { Success(response("""{"tag_name":"20261201"}""")) },
+                downloadFile = { _, target ->
+                    downloadTarget = target.toPath()
+                    FileSystem.SYSTEM.write(target.toPath()) { writeUtf8("not gzip") }
+                    Success(target.toPath())
+                },
+            )
+
+            val result = subject()
+
+            assertTrue(result is Failure)
+            assertFalse(FileSystem.SYSTEM.exists(assertNotNull(downloadTarget)), "archive must be removed")
             assertNoFreshnessStamped()
         }
 
